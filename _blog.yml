@@ -6079,3 +6079,12 @@
     - diffusers
     - video
     - text-to-video
+
+
+- local: 24-byte-fractal-neural-synthesis
+  date: November 29, 2026
+  tags:
+    - tinyml
+    - edge-ai
+    - open-science
+    - neural-networks
