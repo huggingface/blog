@@ -7,13 +7,14 @@ authors:
 
 # Evaluating agents on the Hub: a benchmark run with no machine of your own
 
-Agent benchmarks are no longer a simple prompt and an answer. Nowadays, each task on which an agent is evaluated is a [container](https://www.docker.com/resources/what-container/) with a project
-in it, sometimes a whole suite of running apps, a [harness](https://en.wikipedia.org/wiki/Agent_harness) that drives a model through tens or hundreds of
-tool calls, and a grader that may need a container of its own and an [LLM judge](https://en.wikipedia.org/wiki/LLM-as-a-Judge). That usually
-means a workstation with Docker, a few API keys, and a laptop that has to stay awake for a day.
-
 We ran 2 full agent evaluations of [GLM-5.3-Flash](https://huggingface.co/zai-org/GLM-5.3-Flash) on Google's [Physical-Engineering's Last Exam
 (PLE)](https://huggingface.co/datasets/google/physical-engineerings-last-exam) entirely on the Hugging Face Hub.
+
+That's harder than it sounds, because agent benchmarks are no longer a prompt and an answer. Each task is a
+[container](https://www.docker.com/resources/what-container/) holding a whole project, sometimes with several apps running
+inside it. A [harness](https://en.wikipedia.org/wiki/Agent_harness) drives the model through tens or hundreds of tool calls,
+and grading may need a container of its own plus an [LLM judge](https://en.wikipedia.org/wiki/LLM-as-a-Judge). Running all
+of this usually takes a workstation with Docker, a handful of API keys, and a laptop that has to stay awake for a day.
 
 This post explains how, what broke on the way, and what the numbers say. PLE is one of the natively supported [benchmarks](https://huggingface.co/datasets?benchmark=benchmark:official&sort=trending) on the hub (learn more about this new feature [here](https://huggingface.co/docs/hub/eval-results)).
 
@@ -25,7 +26,7 @@ with harnesses that weren't built for it.
 
 ## In short
 
-- **Everything on the Hub.** The tasks of the benchmark are available as a [gated dataset](https://huggingface.co/datasets/google/physical-engineerings-last-exam). GLM-5.3-Flash is accessed via [Inference Providers](https://huggingface.co/docs/inference-providers). As for evaluation framework, [Harbor](https://www.harborframework.com/) is leveraged, which is run inside [HF Jobs](https://huggingface.co/docs/hub/jobs-overview) sandboxes, which is serverless compute (CPU and GPU). Each task of the PLE benchmark comes with a Docker image. Complex images are stored in the Hub's [container registry](https://huggingface.co/docs/hub/en/container-images) (currently limited to Hugging Face staff). Finally, each finished trial is pushed to a private dataset as a [session trace](https://huggingface.co/docs/hub/en/session-traces-format).
+- **Everything on the Hub.** The tasks of the benchmark are available as a [gated dataset](https://huggingface.co/datasets/google/physical-engineerings-last-exam). GLM-5.3-Flash is accessed via [Inference Providers](https://huggingface.co/docs/inference-providers). As for evaluation framework, [Harbor](https://www.harborframework.com/) is leveraged, which is run inside [HF Jobs](https://huggingface.co/docs/hub/jobs-overview) sandboxes, which is serverless compute (CPU and GPU). Each task of the PLE benchmark comes with a Docker image. Complex images are stored in the Hub's [container registry](https://huggingface.co/docs/hub/en/container-images). Finally, each finished trial is pushed to a private dataset as a [session trace](https://huggingface.co/docs/hub/en/session-traces-format).
   As everything runs on the hub, you can close your laptop after running the `launch_job.sh` script.
 - **Harness adapters, the infrastructure kind.** We evaluated GLM-5.3-Flash using 2 harnesses (Harbor's [Terminus-2](https://github.com/harbor-framework/terminal-bench-1/tree/main/terminal_bench/agents/terminus_2) and
   OpenAI's [Codex](https://github.com/openai/Codex)). Three thin adapters were build to connect them seamlessly to the Hub: an *environment* adapter (Harbor ↔ HF Jobs sandboxes), an *image* adapter (multi-stage task images), and a *model* adapter (a loopback relay that lets an in-sandbox agent reach Inference Providers without ever seeing a token). These are explained in detail below.
@@ -107,11 +108,8 @@ dozen MCP servers, started by a health check. Up to 12 GB of RAM at runtime, ~8 
 - **Build.** A Docker Space builder ran out of memory at OpenProject's asset precompile on
   every hardware tier. [kaniko](https://github.com/GoogleContainerTools/kaniko) in a
   `cpu-performance` Job (32 vCPU / 256 GB) builds them in 36–86 minutes each and pushes to a
-  private repo in the Hub's container registry. All 12 images were built in parallel. The
-  registry (`cr.hf.co`) is currently limited to Hugging Face staff. Outside HF, the same images
-  can go to any registry a Job can pull from, which today means a public one, since Jobs take no
-  registry credentials. That doesn't work for a benchmark whose images contain gated data, so
-  for now PLE's world tasks run this way only inside Hugging Face.
+  private repo in the Hub's container registry (`cr.hf.co`). All 12 images were built in
+  parallel. They have to stay private, because they contain gated benchmark data.
 - **Run.** Jobs pull public images, but a sandbox can't be given credentials for a private
   one. Kaniko's single-snapshot builds are "the public base image + a few build layers", so
   the image adapter starts the sandbox from the public base and streams the build layers into
@@ -233,9 +231,9 @@ earlier.
 - **Network isolation is weaker for world tasks.** Landlock filters by port, not by address,
   so a process in a world task could reach any internet host on one of the ~40 allowed app
   ports (never 80 or 443). UDP isn't blocked in any task.
-- **World tasks depend on a staff-only registry.** Their images live in the Hub's container
-  registry, which is currently limited to Hugging Face staff, so outside HF this part of the
-  setup can't be reproduced as is (see adapter 2).
+- **World tasks depend on private images.** Their images live in a private repo in the Hub's
+  container registry, and Jobs can't pull private images yet, so adapter 2 streams the build
+  layers into each sandbox instead.
 - **Images are rebuilt on today's base.** World images are layered onto the current public
   `python:3.13-slim-trixie`; if that tag moves, the base under the build layers changes.
 - **Re-runs and exclusions.** Trials that failed because of our harness, not the agent, were
@@ -274,8 +272,7 @@ than a log that scrolled away, and a partial failure is a regrade rather than a 
 
 Each adapter exists because of one missing feature. In order of impact:
 
-- **Container images as a product, with private pulls in Jobs.** The container registry is
-  still staff-only, and even there a Job in the org that owns a private `cr.hf.co` image can't
+- **Private image pulls in Jobs.** A Job in the org that owns a private `cr.hf.co` image can't
   pull it (`pull access denied`); Jobs take no registry credentials either. Private pulls would
   remove adapter 2's layer streaming, its 3–7 minutes per sandbox, and the stream failures we
   hit under load.
@@ -356,7 +353,7 @@ environment class.
 - [Inference Providers](https://huggingface.co/docs/inference-providers)
 - [Session Trace format](https://huggingface.co/docs/hub/en/session-traces-format) for the
   per-trial traces
-- The Hub's container registry (`cr.hf.co`, currently staff-only) for the world-task images
+- The Hub's container registry (`cr.hf.co`) for the world-task images
 - `huggingface_hub` 2.5.0 [sandbox network policies](https://huggingface.co/docs/huggingface_hub/main/en/guides/sandbox#sandboxes-without-internet-access),
   (see adapter 1)
 
