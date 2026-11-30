@@ -59,7 +59,7 @@ All model that inherit from `PreTrainedModel` now have a `loss_function` propert
 
 ```python
 def my_super_loss(logits, labels):
-    return loss = nn.functional.cross_entropy(logits, labels, ignore_index=-100)
+    return nn.functional.cross_entropy(logits, labels, ignore_index=-100)
 
 LOSS_MAPPING["my_loss_type"] = my_super_loss
 ```

@@ -90,8 +90,7 @@ distributed_config = DistributedConfig(
     ep_size=int(os.environ["WORLD_SIZE"]),
 )
 
-tokenizer = AutoTokenizer.from_pretrained("meta-models/Muse-Spark-Open-816B-A42B
-")
+tokenizer = AutoTokenizer.from_pretrained("meta-models/Muse-Spark-Open-816B-A42B")
 model = AutoModelForMultimodalLM.from_pretrained(
     "meta-models/Muse-Spark-Open-816B-A42B",
     distributed_config=distributed_config,
