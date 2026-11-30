@@ -96,7 +96,7 @@ print(tokenizer.decode(outputs[0], skip_special_tokens=True))
 You can also use the same checkpoint with [`transformers serve`](https://huggingface.co/docs/transformers/main/en/serve-cli/serving), which exposes an OpenAI-compatible API:
 
 ```bash
-pip install -U "transformers[serving] @ git+https://github.com/huggingface/transformers.git" kernels
+pip install -U "transformers[serving]" kernels
 
 transformers serve "unsloth/Qwen3.5-4B-GGUF:Qwen3.5-4B-Q4_K_M.gguf"
 ```
