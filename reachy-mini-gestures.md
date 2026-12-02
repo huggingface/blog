@@ -7,9 +7,9 @@ authors:
 
 # Improving Reachy Mini's gestures
 
-For the past year, Reachy Mini's emotions have been a tool the LLM calls in conversation whenever it sees fit. In practice it rarely does: it plays one in less than 1% of conversation turns. That matters, because emotions are how Reachy Mini shows you it's connecting with the conversation.
+For the past year, Reachy Mini has had a library of recorded emotions, exposed as a tool the conversation LLM could call whenever it saw fit. In practice, it almost never bothered. Across real conversations, the LLM triggered an emotion on fewer than 1% of turns, leaving the robot sitting mostly still while talking to you.
 
-So we trained our own small multilingual model to do it instead. It reads every sentence Reachy Mini says and hears, and picks a matching emotion in under 100 ms on the robot's Raspberry Pi CM4, without adding any latency to the conversation. In this post, we explain why we chose this approach and how we got there.
+Half the fun of talking to a physical robot is watching it react: perking up at good news, looking sheepish when something goes wrong, or tilting its head in surprise. Rather than hoping the LLM remembers to call a tool, we trained a small multilingual classifier to handle gestures automatically. It runs directly on Reachy Mini's Raspberry Pi CM4, reads every sentence the robot says and every turn it hears, and picks a matching emotion (or skips it) in under 100 ms without adding any latency to the conversation.
 
 <figure class="image text-center">
   <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
@@ -18,55 +18,49 @@ So we trained our own small multilingual model to do it instead. It reads every 
     <img src="https://huggingface.co/HuggingFaceM4/reachy-gestures/resolve/main/assets/amazed1.gif" alt="Reachy Mini playing the amazed emotion" width="180">
     <img src="https://huggingface.co/HuggingFaceM4/reachy-gestures/resolve/main/assets/welcoming2.gif" alt="Reachy Mini playing the welcoming emotion" width="180">
   </div>
-  <figcaption><em>Four of the recorded emotions the model picks from: success, downcast, amazed and welcoming</em></figcaption>
+  <figcaption><em>Four of the recorded emotions the model picks from: success, downcast, amazed, and welcoming.</em></figcaption>
 </figure>
 
-## What we built
+## How it works
 
-A 118 MB model, a multilingual MiniLM text encoder fine-tuned to classify each sentence into a gesture, picks the right gesture for 95% of sentences from real conversations it has never seen, at the size and speed of the model it replaced.
+We had three hard constraints to design around. Gestures have to be chosen before a sentence's audio starts so they never slow down a reply; they need to work across the 12+ languages the conversation app supports (English, French, Spanish, Chinese, Japanese, and more); and everything has to run on the robot's four Cortex-A72 cores, which are already busy handling audio, motors, and the app itself.
+
+Our solution is a 118 MB int8 ONNX model built by fine-tuning a multilingual MiniLM encoder (`paraphrase-multilingual-MiniLM-L12-v2`). Every sentence Reachy Mini is about to say, and every turn the user finishes speaking, goes through the same encoder on one CPU thread. On top sit two linear output layers: one for what the robot says (22 emotions plus `none`) and one for what it hears (15 emotions plus `none`).
 
 <figure class="image text-center">
   <img src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/reachy-mini-gestures/architecture.png" alt="Diagram: what the robot says and what the user says both go through one MiniLM encoder, then one of two output layers, and the chosen emotion plays as the audio starts">
-  <figcaption><em>How the gesture model sits in the conversation app</em></figcaption>
+  <figcaption><em>How the gesture model fits into the conversation app.</em></figcaption>
 </figure>
 
-Every sentence Reachy Mini says, and every turn the user finishes, goes through one small model on the robot's CPU. It picks one of about twenty recorded emotions, or none, and the emotion plays as that sentence's audio starts.
+Splitting the outputs into two heads matters because the right move depends on who is speaking. If you tell Reachy Mini *"Mi perro murió ayer"* ("My dog died yesterday"), it should look downcast; if Reachy says *"We did it, the demo worked!"*, it should celebrate. Several emotions (a firm yes or no, looking uncertain, acting resigned) only make sense when the robot is the one talking, so they only exist on the robot-speech head.
 
-| | Phrase lookup (before) | Our model |
+Here is how the trained model compares to our first prototype, which matched each sentence against hand-written example phrases (more on that next):
+
+| | Phrase lookup (first prototype) | Trained model |
 |---|---|---|
 | Right gesture on sentences from an unseen LLM | 41% | 84% |
 | Right gesture on real conversation text | 83% | 95% |
-| Gestures of the opposite feeling (462 sentences) | 23 | 6 |
-| Time per sentence on the robot | about 30 ms | 63 ms for a user turn, 100 ms for a robot sentence |
+| Opposite-feeling gestures (462 sentences) | 23 | 6 |
+| Time per sentence on the robot | ~30 ms | 63 ms (user turn), 100 ms (robot sentence) |
 | Size | 118 MB | 118 MB |
 
-Added conversation latency: none. The rest of this post is how we got there.
+Conversation latency stays untouched, and the shipped model takes up the exact same footprint as the prototype it replaced.
 
-## The constraints
+## First try: matching against example phrases
 
-Three constraints shaped every choice that follows:
+Before training anything, we tried the simplest approach we could think of: write example phrases for each gesture (*"Ugh, that's so annoying"* for irritated, *"You're useless"* for something said to the robot), embed all 183 of them once with `paraphrase-multilingual-MiniLM-L12-v2`, and play the gesture of the nearest phrase whenever cosine similarity cleared a cut-off. Running the int8 ONNX build on the robot cost about 30 ms per sentence.
 
-- **No added latency.** The gesture must be decided before the sentence's audio begins, and never slow the conversation.
-- **Many languages.** The conversation app supports over 12 languages, so gestures must work in all of them: English, French, Chinese, Japanese, and more.
-- **A tiny CPU.** Four Cortex-A72 cores already busy with audio, motors and the app.
+That worked well for sentences that sounded like our examples and fell apart everywhere else. A line like *"How on earth did the squirrels open the feeder again?"* didn't land near any example phrase, while neutral sentences containing an emotional word (like *"the movie is called Rage"*) latched onto the wrong gesture. On sentences written by an LLM the lookup had never seen, it picked an acceptable gesture only 41% of the time and chose an opposite-feeling gesture 23 times out of 462.
 
-## First try: match against example phrases
+We also checked whether a stronger off-the-shelf encoder could solve it without training. EmbeddingGemma was the most accurate zero-shot option we tried, but even our fastest int8 export took 130–270 ms per sentence on the CM4. Newer decision models built for tool calling were too heavy as well, since they have to process the full list of candidate gestures in the prompt on every call. Keeping the tiny MiniLM backbone and training it specifically for this task turned out to be the cleanest path.
 
-The obvious first version picked the closest of 183 hand-written example phrases, and it was right less than half the time on sentences it had never seen.
+## Building the dataset with LLMs
 
-We wrote example phrases for each gesture ("Ugh, that's so annoying" for irritated, "You're useless" as something said to the robot), embedded them once with `paraphrase-multilingual-MiniLM-L12-v2`, and played the gesture of the nearest phrase when the cosine similarity cleared a cut-off. On the robot that costs about 30 ms per sentence with the int8 ONNX build.
+No public dataset maps everyday sentences to Reachy Mini's recorded emotions, so we created one: roughly 370,000 sentences across more than 15 languages, with 38,000 of them labelled by two large LLMs.
 
-It works for sentences that sound like the examples and fails for everything else. A sentence like "How on earth did the squirrels open the feeder again?" sits near no example, and an emotional word used neutrally ("the movie is called *Rage*") sits near the wrong one.
+To cover a wide range of phrasing, we prompted `gpt-oss-120b` and `Gemma 4 31B` to write batches of 20 sentences at a time, each batch aimed at one gesture or one specific edge case in a chosen language. We pushed for negations (*"I'm not angry, just tired"*), emotional words used neutrally, feelings that are implied without being named, questions about feelings, short fillers, and lowercase speech-recognition style text. That target gesture was only used to steer diversity during generation; every sentence was labelled blind afterward without seeing it. We also added 131,000 real sentences from permissively licensed datasets (OpenAssistant, GoEmotions, and BRIGHTER) so the model wasn't learning solely from synthetic text.
 
-We also looked at bigger encoders before training anything. EmbeddingGemma was the most accurate off the shelf, but even our fastest int8 build took 130–270 ms per sentence on the robot. Newer "decision models" built for tool calling take the list of options in the input on every call, which is too slow on a CM4. So we set out to train a small model for exactly this job.
-
-## Making the data with LLMs
-
-No dataset maps sentences to robot gestures, so we built one: about 370k sentences in 15+ languages, 38k of them labelled by two large LLMs.
-
-**Sentences.** gpt-oss-120b and Gemma 4 31B wrote batches of 20 sentences, each batch aimed at one gesture or one hard case in one language: negations ("I'm not angry, just tired"), emotional words used neutrally, feelings implied but never named, questions about feelings, short fillers, and lowercase speech-recognition style. The target was only a way to get variety; every sentence was labelled afterwards without it. We added 131k real sentences from permissively licensed sets (OpenAssistant, GoEmotions, BRIGHTER) so the model also sees how people actually type and talk.
-
-**Labels.** Each sentence gets a `best` gesture plus the set of gestures that would also be fine, because many sentences honestly fit two (surprised or amazed, success or relief). We picked labellers by scoring them on 119 hand-written hard cases:
+Many sentences honestly fit more than one emotion (`surprised` or `amazed`, `success` or `relief`), so each labelled row stores both a `best` gesture and a set of other acceptable ones. To decide which LLMs to use as labellers, we scored four candidates on 119 hand-written hard cases:
 
 | Labeller | Hard cases right | Wrong gestures |
 |---|---|---|
@@ -75,32 +69,28 @@ No dataset maps sentences to robot gestures, so we built one: about 370k sentenc
 | GLM-5.3 | 104 / 119 | 13 |
 | Gemma 4 31B | 102 / 119 | 16 |
 
-**The surprise: the labels are noisy.** gpt-oss and Kimi-K3 agree on only 78% of sentences, mostly on whether a sentence deserves any gesture at all. That ceiling showed up everywhere later, so we kept only the sentences both labellers accept, with the intersection of their acceptable sets.
+Having our top two labellers (`gpt-oss-120b` and `Kimi-K3`) independently label the same 38,000 sentences surfaced a real surprise: they only agreed on 78% of them. Most disagreements came down to whether a mildly emotional sentence deserved a gesture at all. That label noise showed up as a hard ceiling in early runs, so for our clean label set (~30,000 sentences) we kept only the examples where both labellers agreed, taking the intersection of their acceptable gestures.
 
-**Tests we never trained on.**
+To measure progress without fooling ourselves, we froze three held-out test sets that never entered training:
 
-- **GLM test (462):** sentences written by GLM-5.3, a model we never used for training data, kept where two labellers agree.
-- **Real text (411):** held-out OpenAssistant, GoEmotions and BRIGHTER sentences, 78% neutral, like a real conversation.
-- **Hard cases (119):** written by hand.
+- **GLM test (462 sentences):** written by `GLM-5.3`, a model that generated none of our training data, kept where two labellers agreed.
+- **Real text (411 sentences):** held-out lines from OpenAssistant, GoEmotions, and BRIGHTER. About 78% are neutral, much like a real conversation, and they span over 20 languages.
+- **Hard cases (119 sentences):** the hand-written traps covering negation, implied feelings, neutral questions, and multilingual edge cases.
 
-As a sanity check, Kimi-K3 agrees with the frozen test labels on 92% of the GLM test and 97% of the real text.
+As a sanity check on the frozen labels themselves, `Kimi-K3` agrees with them on 92% of the GLM test set and 97% of the real-text set.
 
-## Training a small model, and what actually helped
+## Training and distilling into MiniLM
 
-The final model doubles the lookup's accuracy on unseen sentences (41% to 84%) at the same size and speed, and most of the gain came from data, not from bigger models.
+We took the same `paraphrase-multilingual-MiniLM-L12-v2` network the robot already ran, placed our two linear heads on top, and fine-tuned the entire model on Hugging Face Jobs (A100 and H200 GPUs). The loss rewards probability placed on any acceptable gesture in the label set, with a smaller pull toward the labellers' first choice.
 
 <figure class="image text-center">
   <img src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/reachy-mini-gestures/training-runs.png" alt="Waterfall chart: GLM test accuracy rises from 41.3% for the phrase lookup to 83.5% for the shipped model, with the largest step from fine-tuning MiniLM on LLM labels">
-  <figcaption><em>Gesture-model training runs, GLM-written test set (462 sentences)</em></figcaption>
+  <figcaption><em>Training progression on the GLM-written test set (462 sentences).</em></figcaption>
 </figure>
 
-The biggest jump was training on LLM labels at all; after distillation, the largest gains came from more and cleaner data, not bigger teachers.
+Fine-tuning MiniLM directly on the LLM labels gave the largest jump of the whole project, pushing GLM-test accuracy from 41.3% to 67.5%. From there, we used distillation to take advantage of the remaining 330,000 unlabelled sentences: we fine-tuned a larger encoder on the clean agreed labels, ran it over the full 370,000-sentence pool to generate soft probability targets, and trained MiniLM to copy those distributions. That added another 6.1 points right away.
 
-**The model.** We kept the exact network the robot already ran, MiniLM-L12 multilingual, and fine-tuned all of it with two small output layers on top: one for what the robot says (22 gestures + none) and one for what it hears (15 + none). The loss rewards probability on any acceptable gesture, with a smaller pull towards the labellers' first choice. All training ran on Hugging Face Jobs (A100 and H200).
-
-**Distillation.** A big encoder is first fine-tuned on the labels, then labels every unlabelled sentence with probabilities. MiniLM learns to copy those probabilities. That lets 38k LLM labels teach from 370k sentences.
-
-**Bigger teachers did not make better students.** We tried seven teachers; here are five. They got much better, while MiniLM barely moved:
+At that point we expected bigger teachers to keep pulling the student upward. We tried seven teachers in total (five are listed below, each distilling into MiniLM on the exact same data and labels). The teachers themselves got much stronger as they scaled, while MiniLM barely budged:
 
 | Teacher | Size | Teacher on GLM test | MiniLM student on GLM test |
 |---|---|---|---|
@@ -110,59 +100,59 @@ The biggest jump was training on LLM labels at all; after distillation, the larg
 | bge-m3 | 568M | 84% | 78% |
 | EmbeddingGemma | 300M | 74% | 72% |
 
-Students trained on the same data and labels for each comparison. Our reading: MiniLM's 118M parameters are mostly its 250k-word vocabulary, and the transformer itself is only about 21M, so it hits its own ceiling.
+Most of MiniLM's 118M parameters sit in its 250k-word multilingual embedding table; the transformer itself is only about 21M parameters, so the student hits its own capacity limit well before an 8B teacher runs out of signal.
 
-**What did move the student:**
+What did keep lifting MiniLM was better data and a gentler distillation schedule:
 
-1. **Cleaner labels** (both labellers agree): +3 points.
-2. **More unlabelled sentences** for the teacher to label, aimed at the student's weak spots (irritation, implied feelings, resignation, relief, short neutral turns): +4 points from 230k to 370k sentences.
-3. **Longer and softer distillation** (15 epochs, temperature 2–4): +1–2 points, and with more data, scores kept rising past epoch 10.
+- **Cleaner labels:** filtering for agreement between both labellers added about 3 points in controlled runs (+1.1 points on top of the preceding step in the waterfall above).
+- **More unlabelled data aimed at weak spots:** expanding the distillation pool from 230k to 370k sentences, weighted toward categories where MiniLM struggled (irritation, implied feelings, resignation, relief, and short neutral turns), added roughly 4 points.
+- **Longer, softer distillation:** running for 15 epochs at temperature 2–4 added another 1–2 points, and with the larger pool, validation scores kept climbing past epoch 10.
 
-What did not: e5-small as the student (same size, but it lost 4 points when quantized to 8-bit), and splitting long turns into sentences.
+Two things we tried didn't make the cut. Swapping the student to `e5-small` (same footprint) lost 4 points once quantized to int8, and splitting multi-sentence turns into individual sentences hurt badly, as we found when testing on real conversations.
 
-The pick, by validation score: MiniLM distilled from the 8B teacher at temperature 4.
+You might notice the small `-0.5` red step at the end of the waterfall chart. Among our top runs, we chose MiniLM distilled from `Qwen3-Embedding-8B` at temperature 4 because it had the highest validation score and made the fewest opposite-feeling mistakes, even though it landed half a point lower on the GLM test set.
 
 ## Fitting it on the robot
 
-On the CM4 the model decides in 63 ms for a typical user turn and 100 ms for a robot sentence, and conversation latency did not change at all.
+On Reachy Mini, the model ships as a 118 MB int8 ONNX file and runs on one CPU thread, off the app's event loop. Because we kept MiniLM's original SentencePiece tokenizer, the app needed no extra runtime beyond `sentencepiece` and ONNX Runtime, and we verified that its token IDs match the training tokenizer on all 992 test sentences.
 
-The model ships as a 118 MB int8 ONNX file and runs on one CPU thread, off the app's event loop. It keeps the base model's SentencePiece tokenizer, so the app needed no new runtime besides `sentencepiece`; token ids match the training tokenizer on all 992 test sentences. Cost grows with length, and a rare 64-token turn takes about 250 ms.
+Runtime scales linearly with input length at roughly 3.7 ms per token. In a live conversation on a wireless Reachy Mini while audio and motors were active, a typical user turn took 63 ms and a robot sentence took 100 ms, with 88 of 117 decisions finishing in under 100 ms. A rare 64-token turn takes around 250 ms.
 
 <figure class="image text-center">
   <img src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/reachy-mini-gestures/robot-latency.png" alt="Scatter plot of 117 gesture decisions on the robot: time grows by about 3.7 ms per token, and 88 decisions take under 100 ms">
-  <figcaption><em>One conversation on a wireless Reachy Mini: one thread on a Raspberry Pi CM4, while audio and motors run</em></figcaption>
+  <figcaption><em>Live latency across one conversation on a wireless Reachy Mini (one CM4 thread while audio and motors run).</em></figcaption>
 </figure>
 
-With gestures on, the first robot audio still arrives 141 ms (median) after the user's transcript, the same 141 ms we measured over 87 turns before gestures existed. A gesture for something the user said starts about 0.08 s after their transcript arrives; a gesture for a robot sentence is ready about 0.15 s after its text arrives, which is when its audio starts playing.
+None of this slowed down the conversation. With gestures turned on, median time from the user's transcript to the robot's first audio stayed at 141 ms, identical to the 141 ms we measured over 87 turns before gestures existed. Reactions to the user start about 0.08 s after their transcript arrives, and gestures for the robot's replies are ready around 0.15 s after the reply text arrives, right as the audio begins playing.
 
-**One trap: the load cut the greeting.** Loading takes 3.8 s, and the robot's greeting kept stuttering. Measuring how long other Python threads were frozen during each step found the culprit: creating the ONNX session holds Python's interpreter lock for up to 800 ms, freezing the thread that feeds the speaker. Matching itself stalls other threads for only 9 ms. The fix was to load the model only after the first reply has finished playing, plus half a second; the greeting has played cleanly since.
+One deployment bug caught us off guard. Loading the model takes 3.8 seconds, and Reachy Mini's opening greeting kept stuttering. It looked like CPU contention at first, so we timed how long other Python threads stalled during each step of initialization. Creating the ONNX Runtime session turned out to hold Python's GIL for up to 800 ms, freezing the thread feeding the speaker (whereas running inference stalls other threads for only 9 ms). Deferring model loading until half a second after the greeting finishes playing solved it completely.
 
-**Download once, never block the conversation.** The app fetches the model from the Hub the first time gestures are on, pinned to one revision, and keeps it in the Hugging Face cache, so later starts load it from disk even offline. If the download fails, the app logs it and the conversation carries on without gestures.
+The first time gestures are enabled, the app downloads the model from the Hub pinned to a specific revision and stores it in the local Hugging Face cache, so later startups load from disk even offline. If the download fails, the app logs a warning and the conversation carries on without gestures.
 
 ## What only showed up on the robot
 
-An hour of real conversation in Spanish found three bugs that no offline test could have, and all three were about timing, not the model.
+Offline benchmarks looked solid, so we sat down for an hour-long chat in Spanish on a wireless Reachy Mini. Within minutes we hit three pipeline and timing bugs that no offline test would have uncovered:
 
-1. **The robot never gestured on its own sentences.** The backend sends the robot's reply text a few milliseconds after the user's transcript, while the model is still deciding on the user's turn (about 50 ms). The code dropped any sentence that arrived while a decision was running, and since replies often arrive as one chunk, nothing was left. The fix queues the reply's decision behind the user's.
-2. **The fix for that broke everything after a dance.** A tool call cancels the pending gesture, and every later decision waited on that cancelled one and died silently. A counter of cancellations replaced the chain: a decision made before the last cancel plays nothing, and the next one runs.
-3. **Long turns lost their point.** The model reads at most 64 tokens, and it read the first ones. People tend to land on the feeling at the end ("…tenía un mate en cinco y me asusté y jugué mal"), so it now reads the last 64.
+1. **The robot stopped gesturing on its own sentences.** The backend sends the robot's reply text just a few milliseconds after the user's transcript arrives, while the classifier is still taking ~50 ms to score the user's turn. Our first version dropped any incoming sentence if inference was already running, and since replies often arrive as one chunk, nothing was left for the robot to react to. Queueing the reply decision behind the user's turn fixed it.
+2. **That queue broke everything after a dance.** Tool calls like dances cancel any pending gesture. With our new chained queue, every later gesture decision waited on that cancelled task and died silently. Replacing the chain with a simple cancellation counter solved it: any decision started before the latest cancellation plays nothing, and the next turn runs normally.
+3. **Long turns lost their punchline.** The model reads at most 64 tokens, and we originally kept the *first* 64. In real speech, people usually land on the emotional point at the end (*"…tenía un mate en cinco y me asusté y jugué mal"* — "…I had mate in five, got scared, and played badly"). Switching to the *last* 64 tokens fixed it.
 
-We also tested splitting a turn into sentences and keeping the most confident one, the way the old lookup worked. It was clearly worse, because a sentence read alone loses its context ("I'm not angry." + "Just tired."):
+We also tested splitting multi-sentence turns into individual sentences and keeping the most confident prediction, the way the phrase lookup used to work. That turned out to be much worse, because reading *"I'm not angry."* and *"Just tired."* separately drops the context that ties them together:
 
-| Multi-sentence turns, GLM test | Accuracy | Opposite-feeling gestures |
+| Multi-sentence turns (GLM test) | Accuracy | Opposite-feeling gestures |
 |---|---|---|
 | Whole turn | 82.4% | 2 |
 | Each sentence, most confident | 65.7% | 15 |
 
-Over the session the model made 90 decisions and played 41 gestures. The visible misses form a pattern worth the next training round: irritation read into teasing and into the robot's own mock-impatience jokes ("no tengo paciencia programada!"), and confident gestures on garbled transcripts.
+Over that Spanish session, the model made 90 decisions and played 41 gestures. The visible misses fell into a clear pattern for the next training round: reading irritation into friendly teasing and the robot's own mock-impatience jokes (*"no tengo paciencia programada!"*), and triggering confident gestures on garbled transcripts.
 
-**Frozen mid-gesture.** Later sessions showed a quieter problem. When the person starts talking, the robot stops its gesture and holds still, so the microphone hears them cleanly. With gestures, "holds still" often meant holding a pose from the middle of a move, head tilted or looking down, for as long as the person spoke. Now, while it listens with nothing playing, the head, antennas and body glide back to rest on a smooth minimum-jerk curve. The glide is slow on purpose, about 8° per second for the head, so it takes 1–4 s depending on how far it has to go. On the robot, the microphone picked up about as much motor noise during this glide as when holding still, and far less than with a faster return.
+Later sessions revealed one more physical snag. Whenever you start speaking, Reachy Mini stops its current gesture and holds still so motor noise doesn't drown out your voice on the microphone. Once the robot was gesturing regularly, "holding still" often meant freezing mid-pose, head tilted or looking down, for as long as you kept talking. Now, whenever the robot is listening with nothing playing, its head, antennas, and body glide back to rest on a slow minimum-jerk curve. The head moves at about 8° per second, taking 1–4 seconds depending on how far it has to travel. On the robot, the microphone picks up about as much motor noise during that slow glide as when holding completely still, and far less than with a faster return.
 
 ## How expressive should a robot be?
 
-People who tried it disagreed on how much it should gesture, so expressiveness is now a setting with four levels, from gesturing only on clearly emotional sentences to gesturing on every reply.
+Once people started trying the robot, nobody agreed on how often it should move. Some preferred subtle reactions reserved for strong emotions; others wanted Reachy Mini animated on every reply. So we turned expressiveness into a setting with four levels.
 
-**The obvious knob didn't move.** One colleague wanted a livelier robot, so we lowered the probability cut-off. Below 0.3 it changed almost nothing: on a neutral sentence the model puts nearly all its probability on "no gesture", and the cut-off never comes into play. We changed what the cut-off applies to: the best gesture's own probability, even when "no gesture" is likelier. At the new default of 0.4 it makes the same decision as before on all but 5 of 992 test sentences, and now it works in both directions.
+Getting that setting to actually do something took a small detour. When a colleague asked for a livelier robot, we first tried lowering the confidence cut-off on the winning class. Below 0.3, almost nothing happened: on a neutral sentence, the model puts almost all of its probability on `none`, so `none` still wins and the cut-off never comes into play. Instead, we switched the cut-off to apply directly to the best gesture's own probability, allowing a gesture to play even when `none` is still likelier. At the new default of 0.4, it makes the exact same call as before on all but 5 of our 992 test sentences (bringing opposite-feeling mistakes on the GLM test from 6 down to 5), and now the knob works smoothly in both directions:
 
 | Level | Cut-off | Real text: with a gesture | Real text: right | GLM test: with a gesture | GLM test: right | Opposite-feeling gestures (462) |
 |---|---|---|---|---|---|---|
@@ -170,25 +160,17 @@ People who tried it disagreed on how much it should gesture, so expressiveness i
 | When sure (default) | 0.4 | 22% | 93.9% | 68% | 83.5% | 5 |
 | Even when unsure | 0.05 | 27% | 91.7% | 74% | 82.9% | 7 |
 
-**A gesture on every reply needs a different rule.** The model is decisive: even at 0.05, only 27% of real conversation gets a gesture, because most of it is neutral. Going lower doesn't help. On neutral sentences the model's pick is close to random, and about 30% of them would get a negative gesture, like looking frightened while giving the weather. So the **Every sentence** level trusts the model down to 0.05 and fills the robot's other replies with a calm nod or a thinking look. It never adds one to what the user says, and skips it when the robot already reacted to the user's turn. When both the user's turn and the reply call for a gesture, the reply's plays right after the reaction instead of being dropped. In a 13-turn chat on the robot that switched between levels, every gesture played or was skipped as its level said.
+Even at 0.05, though, only 27% of real conversation sentences get a gesture, because most everyday speech is neutral and the model is fairly decisive about it. Lowering the threshold further doesn't help: on genuinely neutral lines, the top non-`none` gesture is close to random, and about 30% of the time it picks something negative, like looking frightened while giving the weather.
 
-## What we'd tell someone doing this next
+So the fourth level, **Every sentence**, uses a different rule. It trusts the model down to 0.05 and fills the robot's remaining replies with a calm nod or a thinking look instead. It never adds those calm moves to what the user says, and it skips them when the robot already reacted to the user's turn. When both the user's turn and the robot's reply call for a gesture, the reply's plays right after the reaction instead of being dropped. In a 13-turn chat on the robot switching across all four levels, every gesture played or stayed quiet as expected.
 
-Spend on data before model size, test on the device early, and measure what you suspect before fixing it.
+## Try it out
 
-- **Data beat model size.** Two labellers agreeing, and more sentences aimed at the student's weak spots, did more than an 8B teacher.
-- **Measure two labellers before trusting one.** Strong LLMs agree on only 78% of gesture labels; that is your ceiling until you clean it.
-- **The device finds a different class of bug.** Every robot-only bug was about timing between threads, not about the model.
-- **Measure, then fix.** The greeting stutter looked like a model problem; timing each loading step showed it was a lock that froze the audio thread.
-- **Check that a setting moves something.** Our first expressiveness knob turned a cut-off the model almost never came near.
+Speech-driven gestures are on by default in the conversation app starting in [v1.3.0](https://github.com/pollen-robotics/reachy_mini_conversation_app/releases/tag/v1.3.0). A **Gestures while talking** switch in the app's settings toggles them without a restart, and an **Expressiveness** setting underneath picks any of the four levels (in `.env`, `GESTURES_ENABLED=false` and `GESTURES_LEVEL` do the same). Next on our list is a training round focused on jokes and teasing, plus staying still on garbled transcripts.
 
-Gestures are on by default in the conversation app since [v1.3.0](https://github.com/pollen-robotics/reachy_mini_conversation_app/releases/tag/v1.3.0). A **Gestures while talking** switch in the app's settings turns them off or on without a restart, and an **Expressiveness** setting under it picks one of the four levels. In the `.env`, `GESTURES_ENABLED=false` and `GESTURES_LEVEL` do the same. Next on the list: a training round for jokes and teasing, and no gesture on garbled transcripts.
+Everything behind this work is open on the Hub and GitHub, so you can drop the model into your own robot app or retrain it on your own set of emotions:
 
-## Everything is open
-
-The model, the data it learned from and the code that trained it are all on the Hugging Face Hub, so you can use the model in your own robot app or retrain it with your own gestures.
-
-- [**HuggingFaceM4/reachy-gestures**](https://huggingface.co/HuggingFaceM4/reachy-gestures): the model, with animations of its gestures and a few lines of code to run it.
-- [**HuggingFaceM4/reachy-gestures-data**](https://huggingface.co/datasets/HuggingFaceM4/reachy-gestures-data): the 38k labelled sentences, the 330k unlabelled ones, every script from generating sentences to exporting the int8 model, and step-by-step instructions to reproduce the shipped model on Hugging Face Jobs.
-- [**HuggingFaceM4/reachy-gestures-teacher**](https://huggingface.co/HuggingFaceM4/reachy-gestures-teacher): the fine-tuned Qwen3-Embedding-8B teacher it was distilled from.
-- [**The conversation app change**](https://github.com/pollen-robotics/reachy_mini_conversation_app/pull/614): how the app plays the gestures, the settings switch, the expressiveness levels, and the glide back to rest. It shipped in [v1.3.0](https://github.com/pollen-robotics/reachy_mini_conversation_app/releases/tag/v1.3.0).
+- [**HuggingFaceM4/reachy-gestures**](https://huggingface.co/HuggingFaceM4/reachy-gestures): the int8 ONNX model, animations of its gestures, and a short Python snippet to run it.
+- [**HuggingFaceM4/reachy-gestures-data**](https://huggingface.co/datasets/HuggingFaceM4/reachy-gestures-data): the 38k labelled sentences, the 330k unlabelled pool, every script from generating sentences to exporting the int8 model, and step-by-step instructions to reproduce the shipped model on Hugging Face Jobs.
+- [**HuggingFaceM4/reachy-gestures-teacher**](https://huggingface.co/HuggingFaceM4/reachy-gestures-teacher): the fine-tuned `Qwen3-Embedding-8B` teacher it was distilled from.
+- [**pollen-robotics/reachy_mini_conversation_app#614**](https://github.com/pollen-robotics/reachy_mini_conversation_app/pull/614): the app integration — gesture playback, the settings toggle, expressiveness levels, and the glide back to rest, shipped in [v1.3.0](https://github.com/pollen-robotics/reachy_mini_conversation_app/releases/tag/v1.3.0).
