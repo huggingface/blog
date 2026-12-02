@@ -182,7 +182,7 @@ Spend on data before model size, test on the device early, and measure what you 
 - **Measure, then fix.** The greeting stutter looked like a model problem; timing each loading step showed it was a lock that froze the audio thread.
 - **Check that a setting moves something.** Our first expressiveness knob turned a cut-off the model almost never came near.
 
-Gestures are on by default in the conversation app. A **Gestures while talking** switch in the app's settings turns them off or on without a restart, and an **Expressiveness** setting under it picks one of the four levels. In the `.env`, `GESTURES_ENABLED=false` and `GESTURES_LEVEL` do the same. Next on the list: a training round for jokes and teasing, and no gesture on garbled transcripts.
+Gestures are on by default in the conversation app since [v1.3.0](https://github.com/pollen-robotics/reachy_mini_conversation_app/releases/tag/v1.3.0). A **Gestures while talking** switch in the app's settings turns them off or on without a restart, and an **Expressiveness** setting under it picks one of the four levels. In the `.env`, `GESTURES_ENABLED=false` and `GESTURES_LEVEL` do the same. Next on the list: a training round for jokes and teasing, and no gesture on garbled transcripts.
 
 ## Everything is open
 
@@ -191,4 +191,4 @@ The model, the data it learned from and the code that trained it are all on the 
 - [**HuggingFaceM4/reachy-gestures**](https://huggingface.co/HuggingFaceM4/reachy-gestures): the model, with animations of its gestures and a few lines of code to run it.
 - [**HuggingFaceM4/reachy-gestures-data**](https://huggingface.co/datasets/HuggingFaceM4/reachy-gestures-data): the 38k labelled sentences, the 330k unlabelled ones, every script from generating sentences to exporting the int8 model, and step-by-step instructions to reproduce the shipped model on Hugging Face Jobs.
 - [**HuggingFaceM4/reachy-gestures-teacher**](https://huggingface.co/HuggingFaceM4/reachy-gestures-teacher): the fine-tuned Qwen3-Embedding-8B teacher it was distilled from.
-- [**The conversation app change**](https://github.com/pollen-robotics/reachy_mini_conversation_app/pull/614): how the app plays the gestures, the settings switch, the expressiveness levels, and the glide back to rest.
+- [**The conversation app change**](https://github.com/pollen-robotics/reachy_mini_conversation_app/pull/614): how the app plays the gestures, the settings switch, the expressiveness levels, and the glide back to rest. It shipped in [v1.3.0](https://github.com/pollen-robotics/reachy_mini_conversation_app/releases/tag/v1.3.0).
