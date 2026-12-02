@@ -5,6 +5,7 @@ authors:
 - user: yizz-z
   guest: true
   org: besimple-ai
+- user: bezzam
 ---
 
 # Voice Code Bench joins the Open ASR Leaderboard
@@ -17,10 +18,10 @@ Besimple built [**Voice Code Bench**](https://huggingface.co/datasets/besimple-a
 
 On Voice Code Bench, [Whisper large-v3](https://huggingface.co/openai/whisper-large-v3) and NVIDIA [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3) both landed near 10% WER. Their Entity Match scores were **87.31% and 78.81%**, respectively. That’s an 8.5 percentage-point gap between two models with nearly the same word error rate on the same recordings.
 
-To score an Entity Match, we use a pinned checkpoint of the open-weight [**Qwen3.8-27B**](https://huggingface.co/Qwen/Qwen3.8-27B) as a judge. A value gets credit when it can be recovered from the transcript, whether it’s written as `--dry-run` or spelled out unambiguously. The model weights, dataset revision, and scoring code are [public](https://github.com/huggingface/open_asr_leaderboard/blob/main/voice_code_bench.md), so anyone can inspect the rubric,rerun the evaluation, or suggest improvements.
+To score an Entity Match, we use a pinned checkpoint of the open-weight [**Qwen3.8-27B**](https://huggingface.co/Qwen/Qwen3.8-27B) as a judge. A value gets credit when it can be recovered from the transcript, whether it’s written as `--dry-run` or spelled out unambiguously. The model weights, dataset revision, and scoring code are [public](https://github.com/huggingface/open_asr_leaderboard/blob/main/voice_code_bench.md), so anyone can inspect the rubric, rerun the evaluation, or suggest improvements.
 
 If your voice application acts on what people say, test the exact values it needs to get right. You can start by sorting the English short-form results by **VoiceCodeBench Entity Match**.
 
-![English short-form results sorted by VoiceCodeBench Entity Match](/blog/assets/voice-code-bench/leaderboard.webp)
-
-[Open ASR Leaderboard](https://hf-audio-open-asr-leaderboard.hf.space/)
+<div align="center">
+<img src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/open_asr_leaderboard/voicecodebench.png" width="1024px" alt="English short-form results sorted by VoiceCodeBench Entity Match" />
+</div>

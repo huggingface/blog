@@ -6081,7 +6081,7 @@
     - text-to-video
 
 - local: voice-code-bench
-  date: December 1, 2026
+  date: December 3, 2026
   tags:
     - audio
     - speech
