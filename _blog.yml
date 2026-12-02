@@ -6079,3 +6079,13 @@
     - diffusers
     - video
     - text-to-video
+
+- local: reachy-mini-gestures
+  date: December 2, 2026
+  tags:
+    - robotics
+    - reachy
+    - distillation
+    - onnx
+    - multilingual
+    - open-source
