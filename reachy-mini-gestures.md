@@ -32,7 +32,7 @@ Our solution is a 118 MB int8 ONNX model built by fine-tuning a multilingual Min
   <figcaption><em>How the gesture model fits into the conversation app.</em></figcaption>
 </figure>
 
-Splitting the outputs into two heads matters because the right move depends on who is speaking. If you tell Reachy Mini *"Mi perro murió ayer"* ("My dog died yesterday"), it should look downcast; if Reachy says *"We did it, the demo worked!"*, it should celebrate. Several emotions (a firm yes or no, looking uncertain, acting resigned) only make sense when the robot is the one talking, so they only exist on the robot-speech head.
+Splitting the outputs into two heads matters because the right gesture depends on who is speaking. If you tell Reachy Mini *"You're amazing, great work!"*, it reacts with gratitude (`grateful1`); if the robot says that to you, it should celebrate instead. Likewise, when you say *"I'm super nervous about my interview"*, the robot shouldn't look frightened — it plays a calming gesture (`calming1`). Several moves (a firm yes or no, looking uncertain, acting resigned) also only make sense for the robot's own replies, so they only exist on the robot-speech head.
 
 Here is how the trained model compares to our first prototype, which matched each sentence against hand-written example phrases (more on that next):
 
