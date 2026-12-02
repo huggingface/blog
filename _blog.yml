@@ -6079,3 +6079,12 @@
     - diffusers
     - video
     - text-to-video
+
+- local: voice-code-bench
+  date: December 2, 2026
+  tags:
+    - audio
+    - speech
+    - leaderboard
+    - datasets
+    - evaluation
