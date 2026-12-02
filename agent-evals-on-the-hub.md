@@ -7,7 +7,7 @@ authors:
 
 # Evaluating agents on the Hub: a benchmark run with no machine of your own
 
-We ran 2 full agent evaluations of [GLM-5.3-Flash](https://huggingface.co/zai-org/GLM-5.3-Flash) on Google's [Physical-Engineering's Last Exam
+If you want to evaluate an agent on a realistic, long-running benchmark without keeping a machine awake for a day, you can now run the whole thing on the Hugging Face Hub. We ran 2 full agent evaluations of [GLM-5.3-Flash](https://huggingface.co/zai-org/GLM-5.3-Flash) on Google's [Physical-Engineering's Last Exam
 (PLE)](https://huggingface.co/datasets/google/physical-engineerings-last-exam) entirely on the Hugging Face Hub.
 
 That's harder than it sounds, because agent benchmarks are no longer a prompt and an answer. Each task is a
@@ -16,26 +16,25 @@ inside it. A [harness](https://en.wikipedia.org/wiki/Agent_harness) drives the m
 and grading may need a container of its own plus an [LLM judge](https://en.wikipedia.org/wiki/LLM-as-a-Judge). Running all
 of this usually takes a workstation with Docker, a handful of API keys, and a laptop that has to stay awake for a day.
 
-This post explains how, what broke on the way, and what the numbers say. PLE is one of the natively supported [benchmarks](https://huggingface.co/datasets?benchmark=benchmark:official&sort=trending) on the hub (learn more about this new feature [here](https://huggingface.co/docs/hub/eval-results)).
+This post explains how we did it, what broke along the way, and how to read the numbers.
+
+PLE is one of the natively supported [benchmarks](https://huggingface.co/datasets?benchmark=benchmark:official&sort=trending) on the Hub (learn more about this new feature [here](https://huggingface.co/docs/hub/eval-results)).
 
 If you're designing an evaluation of your own (choosing the claim, checking the verifier,
 reporting uncertainty, deciding what to open), start with
 [How to build and maintain an agentic evaluation](https://huggingface.co/blog/agentic-evals).
-This post is the other half: running a large, hard and private benchmark at scale on the Hub,
+This post is the second half. It focuses on running a large, hard and private benchmark at scale on the Hub,
 with harnesses that weren't built for it.
 
 ## In short
 
-- **Everything on the Hub.** The tasks of the benchmark are available as a [gated dataset](https://huggingface.co/datasets/google/physical-engineerings-last-exam). GLM-5.3-Flash is accessed via [Inference Providers](https://huggingface.co/docs/inference-providers). As for evaluation framework, [Harbor](https://www.harborframework.com/) is leveraged, which is run inside [HF Jobs](https://huggingface.co/docs/hub/jobs-overview) sandboxes, which is serverless compute (CPU and GPU). Each task of the PLE benchmark comes with a Docker image. Complex images are stored in the Hub's [container registry](https://huggingface.co/docs/hub/en/container-images). Finally, each finished trial is pushed to a private dataset as a [session trace](https://huggingface.co/docs/hub/en/session-traces-format).
-  As everything runs on the hub, you can close your laptop after running the `launch_job.sh` script.
-- **Harness adapters, the infrastructure kind.** We evaluated GLM-5.3-Flash using 2 harnesses (Harbor's [Terminus-2](https://github.com/harbor-framework/terminal-bench-1/tree/main/terminal_bench/agents/terminus_2) and
-  OpenAI's [Codex](https://github.com/openai/Codex)). Three thin adapters were build to connect them seamlessly to the Hub: an *environment* adapter (Harbor ↔ HF Jobs sandboxes), an *image* adapter (multi-stage task images), and a *model* adapter (a loopback relay that lets an in-sandbox agent reach Inference Providers without ever seeing a token). These are explained in detail below.
-- **About $50–60 per full run.** PLE consists of 29 tasks, and the agent gets 3 attempts (trials) for each. This costs about $47–60 per harness,
-  almost all of it inference; sandboxes add about two dollars.
-- **The harness matters as much as anything.** GLM-5.3-Flash scores **0.273** with
-  terminus-2 and **0.152** with Codex on the same tasks, same model, same judge. See also the
-  [Harness Leaderboard](https://huggingface.co/spaces/joelniklaus/harness-leaderboard) which
-  compares the performance of various agent harnesses on the same benchmarks.
+Every piece of the run lives on the Hub. The benchmark's tasks are a [gated dataset](https://huggingface.co/datasets/google/physical-engineerings-last-exam), GLM-5.3-Flash is served through [Inference Providers](https://huggingface.co/docs/inference-providers), and the evaluation framework, [Harbor](https://www.harborframework.com/), runs each task in an [HF Jobs](https://huggingface.co/docs/hub/jobs-overview) sandbox, which is serverless CPU and GPU compute. Each PLE task comes with a Docker image, and the complex ones are stored in the Hub's [container registry](https://huggingface.co/docs/hub/en/container-images). Each finished trial is pushed to a private dataset as a [session trace](https://huggingface.co/docs/hub/en/session-traces-format). Once you've run the `launch_job.sh` script, you can close your laptop.
+
+We evaluated GLM-5.3-Flash with 2 harnesses, Harbor's [Terminus-2](https://github.com/harbor-framework/terminal-bench-1/tree/main/terminal_bench/agents/terminus_2) and OpenAI's [Codex](https://github.com/openai/Codex). Connecting them to the Hub took three thin adapters, the infrastructure kind of harness adapter: an environment adapter between Harbor and HF Jobs sandboxes, an image adapter for multi-stage task images, and a model adapter, a loopback relay that lets an agent inside the sandbox reach Inference Providers without ever seeing a token. Each is explained in detail below.
+
+A full run costs about $50–60. PLE has 29 tasks and the agent gets 3 attempts (trials) at each, which comes to $47–60 per harness, almost all of it inference; sandboxes add about two dollars.
+
+The harness matters as much as anything else. On the same tasks, with the same model and the same judge, GLM-5.3-Flash scores 0.273 with terminus-2 and 0.152 with Codex. The [Harness Leaderboard](https://huggingface.co/spaces/joelniklaus/harness-leaderboard) compares more agent harnesses on the same benchmarks.
 
 ## Why run evaluations on the Hub
 
@@ -60,15 +59,14 @@ The figure below summarizes the overall architecture:
 <img class="block dark:hidden" src="https://huggingface.co/buckets/OpenEvals/hub-agent-evals-blog-figures/resolve/hub-eval-stack-hf-light.png" alt="The stack: a laptop launches a CPU Job running Harbor; it reads tasks from the gated dataset, calls Inference Providers (terminus-2), drives agent and grader sandboxes on HF Jobs, and pushes traces and results to a private dataset. World images come from the container registry; Codex reaches the model through a relay inside the agent sandbox; graders reach only the LLM judge." width="100%">
 <img class="hidden dark:block" src="https://huggingface.co/buckets/OpenEvals/hub-agent-evals-blog-figures/resolve/hub-eval-stack-hf-dark.png" alt="The stack: a laptop launches a CPU Job running Harbor; it reads tasks from the gated dataset, calls Inference Providers (terminus-2), drives agent and grader sandboxes on HF Jobs, and pushes traces and results to a private dataset. World images come from the container registry; Codex reaches the model through a relay inside the agent sandbox; graders reach only the LLM judge." width="100%">
 
-The launcher can be ran like so:
+You start a run like this:
 
 ```bash
 export HF_BILL_TO=<your-org> TRACES_REPO=<your-org>/<private-dataset>
 AGENT=Codex TASKS=<task ids> N_ATTEMPTS=3 N_CONCURRENT=29 scripts/launch_job.sh
 ```
 
-Some explanation here: the launcher script commits the code to a CPU job as an archive. Harbor, the evaluation framework, runs there, and creates a
-sandbox per trial (remember that PLE consists of 29 tasks with 3 trials per task as also seen by the environment variables above). A small watcher pushes each finished trial's [trace](https://huggingface.co/docs/hub/en/agent-traces) and an updated per-task results file to a private HF dataset while the run continues. Progress lines (`TRIAL … reward=…`, `ALERT …`) show up in the job logs, so a run can even be followed from a phone. The `HF_BILL_TO` environment variable sets the Hugging Face org to which you can to set up the billing. The script is run for a given agent harness (above we set this to "Codex" via the `AGENT` environment variable).
+The launcher sends the committed code to a CPU Job as an archive. Harbor runs there and creates one sandbox per trial: 29 tasks with 3 trials each, as the environment variables above say. While the run continues, a small watcher pushes each finished trial's [trace](https://huggingface.co/docs/hub/en/agent-traces) and an updated per-task results file to a private dataset. Progress lines (`TRIAL … reward=…`, `ALERT …`) show up in the Job logs, so you can follow a run from your phone. `HF_BILL_TO` sets the Hugging Face org that pays, and `AGENT` picks the harness, Codex in the example above.
 
 A run that partly failed doesn't have to be repeated: a regrade job takes the run archive
 from the dataset and re-runs only the graders of the trials whose grading failed.
@@ -81,23 +79,13 @@ built-in `hf-sandbox` environment runs on top of it, and it is what
 [the evaluation guide](https://huggingface.co/blog/agentic-evals) uses. PLE asks for a bit more:
 network rules that change between phases (setup with network, an agent without it, a grader that
 may reach only its judge) and images built from multi-stage Dockerfiles. So we wrote a small
-environment for Harbor 0.20 on the same `Sandbox` API:
+environment for Harbor 0.20 on the same `Sandbox` API.
 
-- **Sizing.** Each task declares CPUs and memory; the adapter picks the cheapest CPU flavor
-  that covers them (most PLE tasks fit `cpu-basic` or `cpu-upgrade`).
-- **Images without a builder.** For single-stage Dockerfiles there is no build at all: the
-  sandbox starts from the `FROM` image and the Dockerfile is replayed inside it (`RUN`, `ENV`,
-  `WORKDIR`, `COPY`, …). Anything that can't be replayed faithfully fails loudly instead of
-  building something different.
-- **Network rules per phase.** After setup, every command runs under a
-  [Landlock](https://docs.kernel.org/userspace-api/landlock.html) ruleset that denies outbound
-  TCP, inherited by every child and irreversible, even for root. For an allowlist, a small
-  CONNECT proxy started before confinement forwards only to the allowed hosts, which is how PLE's
-  judge-graded verifiers reach exactly one host. `huggingface_hub` [2.5.0](https://github.com/huggingface/huggingface_hub/releases/tag/v2.5.0) has since added network
-  policies to sandboxes, which fit graders and agents running from prebuilt images directly; we
-  kept Landlock for the multi-service world tasks.
-- **Long commands.** Agents like Codex run as one command that lasts hours, so commands that may
-  run longer than a few minutes are started detached and polled with short requests.
+Each task declares the CPUs and memory it needs, and the adapter picks the cheapest CPU flavor that covers them; most PLE tasks fit `cpu-basic` or `cpu-upgrade`. Single-stage Dockerfiles need no builder at all: the sandbox starts from the `FROM` image, and the adapter replays the Dockerfile inside it (`RUN`, `ENV`, `WORKDIR`, `COPY`, …). Anything that can't be replayed faithfully fails loudly rather than building something different.
+
+Network rules change per phase. After setup, every command runs under a [Landlock](https://docs.kernel.org/userspace-api/landlock.html) ruleset that denies outbound TCP; it's inherited by every child process and can't be undone, even by root. Where a phase needs an allowlist, a small CONNECT proxy started before confinement forwards only to the allowed hosts, which is how PLE's judge-graded verifiers reach exactly one host. `huggingface_hub` [2.5.0](https://github.com/huggingface/huggingface_hub/releases/tag/v2.5.0) has since added network policies to sandboxes. They fit graders and agents that run from prebuilt images directly, but we kept Landlock for the multi-service world tasks.
+
+Finally, agents like Codex run as a single command that lasts for hours. Commands that may run longer than a few minutes are therefore started detached and polled with short requests.
 
 ## Adapter 2: task images that a Space can't build
 
@@ -105,21 +93,11 @@ Twelve PLE tasks are *worlds*: a 14-stage Dockerfile with FreeCAD, LibreOffice, 
 PostgreSQL, Redis, Nextcloud, OpenProject, Wiki.js, Collabora and a gateway in front of a
 dozen MCP servers, started by a health check. Up to 12 GB of RAM at runtime, ~8 GB of image.
 
-- **Build.** A Docker Space builder ran out of memory at OpenProject's asset precompile on
-  every hardware tier. [kaniko](https://github.com/GoogleContainerTools/kaniko) in a
-  `cpu-performance` Job (32 vCPU / 256 GB) builds them in 36–86 minutes each and pushes to a
-  private repo in the Hub's container registry (`cr.hf.co`). All 12 images were built in
-  parallel. They have to stay private, because they contain gated benchmark data.
-- **Run.** Jobs pull public images, but a sandbox can't be given credentials for a private
-  one. Kaniko's single-snapshot builds are "the public base image + a few build layers", so
-  the image adapter starts the sandbox from the public base and streams the build layers into
-  it (applying OCI whiteouts), using a short-lived, pull-only token for that one repository.
-  The HF token never enters the sandbox. 7–8 GB of layers apply in 3–7 minutes.
-- **Services under confinement.** The task's health check starts the apps; the apps, the
-  agent and the grader's evidence-collection hook all share one Landlock domain that allows TCP
-  only to the world's loopback ports (MCP gateway, MCP servers, web apps, databases), measured
-  per image with a probe. Ports 80 and 443 are never allowed. In Docker terms: `--network none`
-  plus loopback.
+A Docker Space builder ran out of memory at OpenProject's asset precompile on every hardware tier. Instead, [kaniko](https://github.com/GoogleContainerTools/kaniko) in a `cpu-performance` Job (32 vCPU / 256 GB) builds each image in 36–86 minutes and pushes it to a private repo in the Hub's container registry (`cr.hf.co`). We built all 12 images in parallel. They have to stay private, because they contain gated benchmark data.
+
+Jobs pull public images, but a sandbox can't be given credentials for a private one. Kaniko's single-snapshot builds are the public base image plus a few build layers, so the image adapter starts the sandbox from the public base and streams the build layers into it, applying OCI whiteouts. It uses a short-lived, pull-only token for that one repository, and the HF token never enters the sandbox. The 7–8 GB of layers apply in 3–7 minutes.
+
+The task's health check starts the apps. The apps, the agent and the grader's evidence-collection hook all share one Landlock domain that allows TCP only to the world's loopback ports (MCP gateway, MCP servers, web apps, databases), which we measured per image with a probe. Ports 80 and 443 are never allowed. In Docker terms, it's `--network none` plus loopback.
 
 ## Adapter 3: models from inside the sandbox
 
@@ -128,23 +106,13 @@ and only sends keystrokes into the sandbox, so the sandbox never needs network. 
 runs *inside* the sandbox and calls the model API itself. That's how the PLE leaderboard runs it, so a leaderboard-style
 run needs a model path out of an otherwise sealed sandbox, without handing the agent a credential.
 
-The model adapter is a ~350-line, standard-library-only relay that starts on `127.0.0.1`
-before confinement:
+The model adapter is a ~350-line relay, using only the Python standard library, that starts on `127.0.0.1` before confinement.
 
-- **The token stays out of reach.** The relay reads the token from a file it deletes, marks
-  itself non-dumpable, and lives outside the agent's Landlock domain; even root in the sandbox
-  gets `EACCES` on its memory and environment. The agent gets a dummy key, and its only route
-  out is the relay's port, which forwards only `/v1/*` to the router and pins the model id.
-- **Protocol translation.** Codex speaks the OpenAI Responses API and resends the whole
-  conversation every turn. The router's Responses endpoint caps request bodies at about
-  100 KB, which a real task exceeds within a few turns, while its Chat Completions endpoint
-  accepts megabytes. The relay therefore serves Responses on top of Chat Completions,
-  streaming in both directions: messages, tool calls and outputs, images, reasoning effort,
-  usage with cached tokens.
-- **What Codex expects.** Codex groups MCP servers and its sub-agent tools into `namespace`
-  tools, which Chat Completions doesn't have; the relay flattens them and maps calls back. It
-  also registers the relay as a custom provider so Codex compacts long contexts locally
-  instead of asking for OpenAI-only server-side compaction.
+The token stays out of the agent's reach. The relay reads it from a file that it then deletes, marks itself non-dumpable, and lives outside the agent's Landlock domain, so even root in the sandbox gets `EACCES` on its memory and environment. The agent gets a dummy key, and its only route out is the relay's port, which forwards only `/v1/*` to the router and pins the model id.
+
+The relay also translates between protocols. Codex speaks the OpenAI Responses API and resends the whole conversation every turn. The router's Responses endpoint caps request bodies at about 100 KB, which a real task exceeds within a few turns, while its Chat Completions endpoint accepts megabytes. So the relay serves Responses on top of Chat Completions, streaming in both directions: messages, tool calls and their outputs, images, reasoning effort, and usage including cached tokens.
+
+Last, it adapts to what Codex expects. Codex groups MCP servers and its sub-agent tools into `namespace` tools, which Chat Completions doesn't have, so the relay flattens them and maps the calls back. We also register the relay as a custom provider, so Codex compacts long contexts locally instead of asking for server-side compaction, which only OpenAI offers.
 
 Codex itself (the leaderboard's version, 0.162.1) is installed while the sandbox still has
 network, before confinement, in a private Node.js so the world's own apps keep theirs.
@@ -162,24 +130,15 @@ The score is a mean over the 29 dev tasks of each task's mean reward over 3 atte
 <img class="block dark:hidden" src="https://huggingface.co/buckets/OpenEvals/hub-agent-evals-blog-figures/resolve/ple-per-task-by-harness-hf-light.png" alt="Per-task reward of GLM-5.3-Flash on the 29 PLE dev tasks with terminus-2 and with Codex, mean of 3 attempts, in two panels: 12 world tasks and 17 other tasks. terminus-2 is higher on 24 tasks, Codex on 3, and 2 are tied at zero." width="100%">
 <img class="hidden dark:block" src="https://huggingface.co/buckets/OpenEvals/hub-agent-evals-blog-figures/resolve/ple-per-task-by-harness-hf-dark.png" alt="Per-task reward of GLM-5.3-Flash on the 29 PLE dev tasks with terminus-2 and with Codex, mean of 3 attempts, in two panels: 12 world tasks and 17 other tasks. terminus-2 is higher on 24 tasks, Codex on 3, and 2 are tied at zero." width="100%">
 
-A few things stand out:
+The harness is a first-class variable. With the same model, tasks and judge, terminus-2 beats Codex on 24 of 29 tasks; Codex wins 3, and 2 are tied at zero. The gap holds when the task set is resampled, and the PLE leaderboard shows the same effect across models: for some open models, the best and worst harness differ by a factor of four.
 
-- **The harness is a first-class variable.** Same model, same tasks, same judge: terminus-2
-  beats Codex on 24 of 29 tasks (Codex wins 3, 2 are tied at zero), and the gap holds when the
-  task set is resampled. The PLE
-  leaderboard shows the same effect across models; for some open models, the best and worst
-  harness differ by a factor of four.
-- **Short sessions.** GLM-5.3-Flash under Codex works for a median of 4.4 minutes per task and
-  then writes a completion summary, rather than running out of time. Under terminus-2 the
-  median is about 15 minutes on the world tasks.
-- **Worlds are not the hardest part.** Both harnesses score higher on the world tasks than on
-  the others, even though terminus-2 has no MCP client and reached the apps only with `curl`.
-- **Variance within a task is real.** Three attempts of one task range from 0.14 to 0.61 in
-  places, so single-attempt numbers on 29 tasks would be noisy; the 3-attempt mean is stable to
-  about ±0.015 for this setup.
+Under Codex, GLM-5.3-Flash keeps its sessions short. It works for a median of 4.4 minutes per task and then writes a completion summary, rather than running out of time. Under terminus-2, the median is about 15 minutes on the world tasks.
 
-**What these numbers are not:** leaderboard submissions. The full list of caveats is in
-[Limitations](#limitations).
+The worlds aren't the hardest part. Both harnesses score higher on the world tasks than on the others, even though terminus-2 has no MCP client and reached the apps only with `curl`.
+
+Variance within a task is real. The three attempts at one task range from 0.14 to 0.61 in places, so single-attempt numbers on 29 tasks would be noisy, while the 3-attempt mean is stable to about ±0.015 for this setup.
+
+These numbers aren't leaderboard submissions. The full list of caveats is in [Limitations](#limitations).
 
 ## What it cost
 
@@ -198,23 +157,14 @@ development probes and smoke tests.
 | Median agent time per attempt | 32 min | 4.6 min |
 
 Shared, one-time: building the 12 world images took 13 kaniko jobs, 11.7 hours on
-`cpu-performance`, **$22.21** (including one failed build). The orchestrator jobs ran on
-`cpu-basic` for 17 hours in total, **$0.17**.
+`cpu-performance`, for $22.21 (including one failed build). The orchestrator jobs ran on
+`cpu-basic` for 17 hours in total, for $0.17.
 
-Some notes on the numbers:
+Inference dominates the bill, and caching keeps it low. Agents resend their whole context every turn: terminus-2 read 895M input tokens and Codex 1.23B, but 96% and 99% of them were cache hits. The ranges come from the router's own per-token prices, which varied between calls in our measurements ($0.15–0.225 per million uncached input tokens, about $0.03 cached, $0.50–0.75 output).
 
-- **Inference dominates, and caching makes it cheap.** Agents resend their whole context
-  every turn: terminus-2 read 895M input tokens and Codex 1.23B, but 96% and 99% of them were
-  cache hits. The ranges come from the router's own per-token prices, which varied between
-  calls in our measurements ($0.15–0.225 per million uncached input tokens, about $0.03 cached,
-  $0.50–0.75 output).
-- **Sandboxes are almost free.** CPU sandboxes cost $0.01–0.03 an hour; even 29 trials in
-  parallel, each with its own grader sandbox, add up to about two dollars.
-- **The judge is an estimate.** The graders don't record token usage, so we estimated it from
-  the size of what each rubric call reads (Opus 5.5 at $4 / $20 per million tokens).
-- **Wall clock.** 29 tasks × 3 attempts with Codex, 29 at a time, took 98 minutes; the
-  12 world tasks × 3 with terminus-2, 12 at a time, took about 2 hours. The 6-hour task limit
-  was never close.
+Sandboxes are almost free. CPU sandboxes cost $0.01–0.03 an hour, so even 29 trials in parallel, each with its own grader sandbox, add up to about two dollars. The judge cost is an estimate: the graders don't record token usage, so we estimated it from the size of what each rubric call reads, with Opus 5.5 at $4 / $20 per million tokens.
+
+On wall-clock time, 29 tasks × 3 attempts with Codex, 29 at a time, took 98 minutes, and the 12 world tasks × 3 with terminus-2, 12 at a time, took about 2 hours. The 6-hour task limit was never close.
 
 For scale, the PLE leaderboard lists about $14 per task for GLM 5.2 with Codex at list prices;
 GLM-5.3-Flash is a smaller, much cheaper model, and with this harness it also stops much
@@ -222,32 +172,17 @@ earlier.
 
 ## Limitations
 
-- **Not leaderboard submissions.** terminus-2 isn't one of the leaderboard's harnesses, and it
-  ran with a 150-turn cap. Codex ran with reasoning effort `high` (the highest the router
-  accepts) rather than `max`, with web search disabled, and through the relay's
-  Responses-to-Chat translation, which does not send the model's reasoning back to it between
-  turns. Codex also has no built-in settings for GLM-5.3-Flash, so it used fallback values,
-  including a context window smaller than the model's, which makes it compact earlier.
-- **Network isolation is weaker for world tasks.** Landlock filters by port, not by address,
-  so a process in a world task could reach any internet host on one of the ~40 allowed app
-  ports (never 80 or 443). UDP isn't blocked in any task.
-- **World tasks depend on private images.** Their images live in a private repo in the Hub's
-  container registry, and Jobs can't pull private images yet, so adapter 2 streams the build
-  layers into each sandbox instead.
-- **Images are rebuilt on today's base.** World images are layered onto the current public
-  `python:3.13-slim-trixie`; if that tag moves, the base under the build layers changes.
-- **Re-runs and exclusions.** Trials that failed because of our harness, not the agent, were
-  re-run with the same attempt count: 7 in the terminus-2 runs (6 hit a port gap in two world
-  images, 1 lost its terminal), 10 in the Codex run (cut exec streams, remote compaction).
-  Graders alone (agents not repeated) were re-run for the first terminus-2 run, after a
-  working-directory bug in our backend, and for two Codex trials (a DNS failure, a timeout).
-  One Codex trial that crashed but was still graded 0.0 was excluded in favour of its re-run.
-- **Three attempts per task.** Attempts of the same task vary a lot (0.14 to 0.61 in one
-  case). The 29-task means are stable to about ±0.015 over attempts, but a different set of
-  tasks could move them by ±0.08.
-- **terminus-2 has no image input and no MCP client.** It scored near zero on the three floor-plan
-  tasks, where it reads images pixel by pixel until it runs out of turns, and it used the world apps
-  only through `curl`.
+These runs aren't leaderboard submissions. terminus-2 isn't one of the leaderboard's harnesses, and it ran with a 150-turn cap. Codex ran with reasoning effort `high`, the highest the router accepts, rather than `max`, with web search disabled. It also ran through the relay's Responses-to-Chat translation, which doesn't send the model's reasoning back to it between turns. And Codex has no built-in settings for GLM-5.3-Flash, so it used fallback values, including a context window smaller than the model's, which makes it compact earlier.
+
+Network isolation is weaker for world tasks. Landlock filters by port, not by address, so a process in a world task could reach any internet host on one of the ~40 allowed app ports (never 80 or 443). UDP isn't blocked in any task.
+
+World tasks depend on private images. Their images live in a private repo in the Hub's container registry, and Jobs can't pull private images yet, so adapter 2 streams the build layers into each sandbox instead. Those images are also rebuilt on today's base: they're layered onto the current public `python:3.13-slim-trixie`, so if that tag moves, the base under the build layers changes.
+
+Some trials were re-run. Trials that failed because of our harness, not the agent, were re-run with the same attempt count: 7 in the terminus-2 runs (6 hit a port gap in two world images, 1 lost its terminal) and 10 in the Codex run (cut exec streams, remote compaction). We re-ran only the graders, not the agents, for the first terminus-2 run, after a working-directory bug in our backend, and for two Codex trials (a DNS failure and a timeout). One Codex trial that crashed but was still graded 0.0 was excluded in favour of its re-run.
+
+Three attempts per task is not many. Attempts at the same task vary a lot (0.14 to 0.61 in one case). The 29-task means are stable to about ±0.015 over attempts, but a different set of tasks could move them by ±0.08.
+
+Finally, terminus-2 has no image input and no MCP client. It scored near zero on the three floor-plan tasks, where it reads images pixel by pixel until it runs out of turns, and it used the world apps only through `curl`.
 
 ## What broke, and what we changed
 
@@ -272,46 +207,27 @@ than a log that scrolled away, and a partial failure is a regrade rather than a 
 
 Each adapter exists because of one missing feature. In order of impact:
 
-- **Private image pulls in Jobs.** A Job in the org that owns a private `cr.hf.co` image can't
-  pull it (`pull access denied`); Jobs take no registry credentials either. Private pulls would
-  remove adapter 2's layer streaming, its 3–7 minutes per sandbox, and the stream failures we
-  hit under load.
-- **Larger request bodies on the router's Responses endpoint.** `/v1/responses` rejects bodies
-  over about 100 KB, while `/v1/chat/completions` accepts megabytes. With that limit raised, and
-  Codex's `namespace` tools accepted, Codex could call the router directly and adapter 3's
-  translation goes away.
-- **Network policies for multi-service sandboxes.** Policies shipped in `huggingface_hub` 2.5.0
-  (see adapter 1). To replace the Landlock wrapper and the CONNECT proxy for every PLE task,
-  they also need to cover processes running as other users and processes that outlive their
-  command, and a way to tighten the policy after setup.
-- **Detached commands that survive disconnects.** Start a process, read its output from an
-  offset, get its exit code later. We built this from files and polling after cut streams
-  killed 8 of 87 Codex trials.
-- **Image builds and scoped tokens.** A build job type with BuildKit and enough memory, and
-  short-lived inference tokens limited to one model and one org's billing, so an in-sandbox
-  agent could hold its own key.
+The first is private image pulls in Jobs. A Job in the org that owns a private `cr.hf.co` image can't pull it (`pull access denied`), and Jobs take no registry credentials either. Private pulls would remove adapter 2's layer streaming, the 3–7 minutes it adds per sandbox, and the stream failures we hit under load.
+
+The second is larger request bodies on the router's Responses endpoint. `/v1/responses` rejects bodies over about 100 KB, while `/v1/chat/completions` accepts megabytes. With that limit raised, and Codex's `namespace` tools accepted, Codex could call the router directly, and adapter 3's translation would go away.
+
+Third, network policies need to cover multi-service sandboxes. Policies shipped in `huggingface_hub` 2.5.0 (see adapter 1), but to replace the Landlock wrapper and the CONNECT proxy for every PLE task, they also need to cover processes running as other users and processes that outlive their command, plus a way to tighten the policy after setup.
+
+Fourth, detached commands should survive disconnects: start a process, read its output from an offset, and get its exit code later. We built this from files and polling after cut streams killed 8 of 87 Codex trials.
+
+Last come image builds and scoped tokens: a build job type with BuildKit and enough memory, and short-lived inference tokens limited to one model and one org's billing, so that an agent in a sandbox could hold its own key.
 
 ## What's next
 
-- **Upstream.** The network policies and private-image support described here are what PLE
-  needs on top of Harbor's built-in `hf-sandbox` environment, and we'd like them to land there,
-  so that a benchmark like PLE runs with `-e hf-sandbox` too.
-- **More harnesses.** The model relay is harness-agnostic: anything that runs inside the
-  sandbox and speaks an OpenAI-style API can use it, so pi, opencode and hermes are next, which
-  would also connect this evaluation path to the harness adapters trained in
-  [Introducing harness adapters](https://huggingface.co/blog/harness-adapters-at-scale).
-- **Leaderboard-grade Codex.** A small A/B with reasoning passed back to the model, to measure
-  how much the protocol translation costs.
+The network policies and private-image support described here are what PLE needs on top of Harbor's built-in `hf-sandbox` environment. We'd like them to land upstream, so that a benchmark like PLE runs with `-e hf-sandbox` too.
+
+The model relay is harness-agnostic: anything that runs inside the sandbox and speaks an OpenAI-style API can use it. So pi, opencode and hermes are next, which would also connect this evaluation path to the harness adapters trained in [Introducing harness adapters](https://huggingface.co/blog/harness-adapters-at-scale).
+
+For leaderboard-grade Codex numbers, we plan a small A/B test with reasoning passed back to the model, to measure how much the protocol translation costs.
 
 ## Openings: run your own benchmark this way
 
-Nothing here is specific to PLE:
-
-1. **Publish tasks in Harbor format** in a dataset (gated if the terms require it).
-2. **Point the orchestrator at it** with an org to bill and a private dataset for traces.
-3. **Build images that can't be replayed** with one kaniko Job per task.
-4. **Pick a harness and a model** on Inference Providers, and read the traces in the dataset
-   viewer while the run is still going.
+Nothing here is specific to PLE. Publish your tasks in Harbor format in a dataset, gated if the terms require it. Point the orchestrator at that dataset, with an org to bill and a private dataset for the traces. Build any images that can't be replayed with one kaniko Job per task. Then pick a harness and a model on Inference Providers, and read the traces in the dataset viewer while the run is still going.
 
 If you evaluate a model or a harness this way, we'd love to hear what broke for you.
 
@@ -322,7 +238,7 @@ public dev set, graders and a documented route for running it with Harbor, and t
 maintainers for a task format and runtime that made an HF Jobs backend a matter of one
 environment class.
 
-**Benchmark**
+Benchmark:
 
 - R. Han, Y. Zhuang, A. Ray, H. Yu, Z. CuiZhu, G. Lee, Y. Ming, B. Roy, V. Sakalkar,
   V. Tirumalashetty, B. Gokturk, T. Pfister, C.-Y. Lee. *PLE: Physical-Engineering's Last
@@ -333,20 +249,20 @@ environment class.
 - PLE dev leaderboard, used for the harness versions, reasoning settings and reference
   scores quoted here: [ple-bench.com/leaderboard](https://ple-bench.com/leaderboard?set=dev)
 
-**Harnesses and framework**
+Harnesses and framework:
 
 - [Harbor](https://github.com/laude-institute/harbor) 0.20.0: task format, orchestrator and
   the `terminus-2` agent
 - [Codex](https://github.com/openai/Codex) 0.162.1, the version on the PLE leaderboard
 
-**Models**
+Models:
 
 - Evaluated: [zai-org/GLM-5.3-Flash](https://huggingface.co/zai-org/GLM-5.3-Flash), served by
   fireworks-ai through Inference Providers
 - Judge: Claude Opus 5.5 ([Anthropic](https://www.anthropic.com/claude)), the judge PLE's
   rubric and checks-judge graders are calibrated with
 
-**Hugging Face infrastructure**
+Hugging Face infrastructure:
 
 - [HF Jobs](https://huggingface.co/docs/hub/jobs-overview) and the `Sandbox` API in
   [huggingface_hub](https://github.com/huggingface/huggingface_hub) 2.4.0
@@ -357,13 +273,13 @@ environment class.
 - `huggingface_hub` 2.5.0 [sandbox network policies](https://huggingface.co/docs/huggingface_hub/main/en/guides/sandbox#sandboxes-without-internet-access),
   (see adapter 1)
 
-**Other tools**
+Other tools:
 
 - [kaniko](https://github.com/GoogleContainerTools/kaniko) for building images inside a Job
 - [Landlock](https://docs.kernel.org/userspace-api/landlock.html) for network confinement
   without extra privileges
 
-**Related**
+Related:
 
 - [Introducing harness adapters](https://huggingface.co/blog/harness-adapters-at-scale), the companion post on training per-harness
   adapters
