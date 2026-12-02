@@ -1,11 +1,11 @@
 ---
-title: "Improving Reachy Mini's gestures"
+title: "Reachy Mini comes alive: teaching Reachy empathy"
 thumbnail: /blog/assets/reachy-mini-gestures/thumbnail.png
 authors:
 - user: andito
 ---
 
-# Improving Reachy Mini's gestures
+# Reachy Mini comes alive: teaching Reachy empathy
 
 For the past year, Reachy Mini has had a library of recorded emotions, exposed as a tool the conversation LLM could call whenever it saw fit. In practice, it almost never bothered. Across real conversations, the LLM triggered an emotion on fewer than 1% of turns, leaving the robot sitting mostly still while talking to you.
 
