@@ -6080,6 +6080,15 @@
     - video
     - text-to-video
 
+- local: voice-code-bench
+  date: December 2, 2026
+  tags:
+    - audio
+    - speech
+    - leaderboard
+    - datasets
+    - evaluation
+
 - local: agent-evals-on-the-hub
   date: November 28, 2026
   tags:
