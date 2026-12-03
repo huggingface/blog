@@ -7,14 +7,9 @@ authors:
 
 # Evaluating agents on the Hub: a benchmark run with no machine of your own
 
-If you want to evaluate an agent on a realistic, long-running benchmark without keeping a machine awake for a day, you can now run the whole thing on the Hugging Face Hub. We evaluated six open models, from [GLM-5.3-Flash](https://huggingface.co/zai-org/GLM-5.3-Flash) to [Hy4](https://huggingface.co/tencent/Hy4), on Google's [Physical-Engineering's Last Exam
-(PLE)](https://huggingface.co/datasets/google/physical-engineerings-last-exam) entirely on the Hugging Face Hub, three of them with two different harnesses.
+If you want to evaluate an agent on a realistic, long-running benchmark without keeping a machine awake for a day, you can now run the whole thing on the Hugging Face Hub. We evaluated six open models, from [GLM-5.3-Flash](https://huggingface.co/zai-org/GLM-5.3-Flash) to [Hy4](https://huggingface.co/tencent/Hy4), on Google's [Physical-Engineering's Last Exam (PLE)](https://huggingface.co/datasets/google/physical-engineerings-last-exam) entirely on the Hub, three of them with two different harnesses.
 
-That's harder than it sounds, because agent benchmarks are no longer a prompt and an answer. Each task is a
-[container](https://www.docker.com/resources/what-container/) holding a whole project, sometimes with several apps running
-inside it. A [harness](https://en.wikipedia.org/wiki/Agent_harness) drives the model through tens or hundreds of tool calls,
-and grading may need a container of its own plus an [LLM judge](https://en.wikipedia.org/wiki/LLM-as-a-Judge). Running all
-of this usually takes a workstation with Docker, a handful of API keys, and a laptop that has to stay awake for a day.
+Agent benchmarks are no longer a prompt and an answer. Each task is a [container](https://www.docker.com/resources/what-container/) holding a whole project, sometimes with several apps running inside it. A [harness](https://en.wikipedia.org/wiki/Agent_harness) drives the model through tens or hundreds of tool calls, and grading may need a container of its own plus an [LLM judge](https://en.wikipedia.org/wiki/LLM-as-a-Judge). Running all of this usually takes a workstation with Docker, a handful of API keys, and a laptop that has to stay awake for a day.
 
 This post explains how we did it, what broke along the way, and how to read the numbers.
 
