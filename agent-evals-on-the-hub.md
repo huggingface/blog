@@ -7,7 +7,7 @@ authors:
 
 # Evaluating agents on the Hub: a benchmark run with no machine of your own
 
-If you want to evaluate an agent on a realistic, long-running benchmark without keeping a machine awake for a day, you can now run everything on the Hugging Face Hub. We evaluated six open models, from [GLM-5.3-Flash](https://huggingface.co/zai-org/GLM-5.3-Flash) to [Hy4](https://huggingface.co/tencent/Hy4), on Google's [Physical-Engineering's Last Exam (PLE)](https://huggingface.co/datasets/google/physical-engineerings-last-exam) entirely on the Hub, with two different harnesses.
+If you want to evaluate an agent on a realistic, long-running benchmark without keeping a machine awake for a day, you can now run everything on the Hugging Face Hub. We evaluated six open models, from [GLM-5.3-Flash](https://huggingface.co/zai-org/GLM-5.3-Flash) to [Hy4](https://huggingface.co/tencent/Hy4), on Google's [Physical-Engineering's Last Exam (PLE)](https://huggingface.co/datasets/google/physical-engineerings-last-exam) entirely on the Hub, with two different harnesses. Code is [here](https://github.com/NielsRogge/harbor-hf-jobs).
 
 Agent benchmarks are no longer a prompt and an answer. Each task is a [container](https://www.docker.com/resources/what-container/) holding a whole project, sometimes with several apps running inside it. A [harness](https://en.wikipedia.org/wiki/Agent_harness) drives the model through tens or hundreds of tool calls, and grading may need a container of its own plus an [LLM judge](https://en.wikipedia.org/wiki/LLM-as-a-Judge). Running all of this usually takes a workstation with Docker, a handful of API keys, and a laptop that has to stay awake for a day.
 
@@ -56,7 +56,7 @@ The figure below summarizes the overall architecture:
 <img class="block dark:hidden" src="https://huggingface.co/buckets/OpenEvals/hub-agent-evals-blog-figures/resolve/hub-eval-stack-hf-light.png" alt="The stack: a laptop launches a CPU Job running Harbor; it reads tasks from the gated dataset, calls Inference Providers (terminus-2), drives agent and grader sandboxes on HF Jobs, and pushes traces and results to a private dataset. World images come from the container registry; Codex reaches the model through a relay inside the agent sandbox; graders reach only the LLM judge." width="100%">
 <img class="hidden dark:block" src="https://huggingface.co/buckets/OpenEvals/hub-agent-evals-blog-figures/resolve/hub-eval-stack-hf-dark.png" alt="The stack: a laptop launches a CPU Job running Harbor; it reads tasks from the gated dataset, calls Inference Providers (terminus-2), drives agent and grader sandboxes on HF Jobs, and pushes traces and results to a private dataset. World images come from the container registry; Codex reaches the model through a relay inside the agent sandbox; graders reach only the LLM judge." width="100%">
 
-You start a run like this:
+You start a run like this (GitHub repository is [here](https://github.com/NielsRogge/harbor-hf-jobs)):
 
 ```bash
 export HF_BILL_TO=<your-org> TRACES_REPO=<your-org>/<private-dataset>
