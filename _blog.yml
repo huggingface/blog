@@ -6088,3 +6088,12 @@
     - leaderboard
     - datasets
     - evaluation
+
+- local: hf-s3ream
+  date: December 3, 2026
+  tags:
+    - guide
+    - storage
+    - jobs
+    - aws
+    - open-source
