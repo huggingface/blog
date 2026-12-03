@@ -6088,3 +6088,12 @@
     - leaderboard
     - datasets
     - evaluation
+
+- local: agent-evals-on-the-hub
+  date: November 28, 2026
+  tags:
+    - agents
+    - evaluation
+    - benchmark
+    - inference
+    - open-source
