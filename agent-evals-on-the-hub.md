@@ -98,7 +98,7 @@ The task's health check starts the apps. The apps, the agent and the grader's ev
 
 ## Adapter 3: models from inside the sandbox
 
-We evaluate GLM-5.3-Flash on 2 harnesses: Terminus-2 and Codex. Terminus-2 calls the model from the orchestrator
+We evaluate each model on 2 harnesses: Terminus-2 and Codex. Terminus-2 calls the model from the orchestrator
 and only sends keystrokes into the sandbox, so the sandbox never needs network. Codex, like most coding agents,
 runs *inside* the sandbox and calls the model API itself. That's how the PLE leaderboard runs it, so a leaderboard-style
 run needs a model path out of an otherwise sealed sandbox, without handing the agent a credential.
