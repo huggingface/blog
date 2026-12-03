@@ -122,7 +122,7 @@ We have over 200 models from `timm` on the Hub and more are on the way. Check ou
 from diffusers import DiffusionPipeline
 
 generator = DiffusionPipeline.from_pretrained("CompVis/stable-diffusion-v1-4")
-generator.to(“cuda”)
+generator.to("cuda")
 
 image = generator("An image of a squirrel in Picasso style").images[0]
 ```
@@ -189,7 +189,7 @@ from datasets import load_dataset
 dataset = load_dataset("huggingface/cats-image")
 image = dataset["test"]["image"][0]
 
-image_processor  = ViTImageProcessor.from_pretrained("google/vit-base-patch16-224")
+image_processor = ViTImageProcessor.from_pretrained("google/vit-base-patch16-224")
 model = ViTForImageClassification.from_pretrained("google/vit-base-patch16-224")
 inputs = image_processor(image, return_tensors="pt")
 

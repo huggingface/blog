@@ -63,7 +63,7 @@ API_TOKEN = ""
 
 def query(payload='',parameters=None,options={'use_cache': False}):
     API_URL = "https://api-inference.huggingface.co/models/EleutherAI/gpt-neo-2.7B"
-		headers = {"Authorization": f"Bearer {API_TOKEN}"}
+    headers = {"Authorization": f"Bearer {API_TOKEN}"}
     body = {"inputs":payload,'parameters':parameters,'options':options}
     response = requests.request("POST", API_URL, headers=headers, data= json.dumps(body))
     try:
