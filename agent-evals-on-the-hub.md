@@ -107,7 +107,7 @@ The model adapter is a ~350-line relay, using only the Python standard library, 
 
 The token stays out of the agent's reach. The relay reads it from a file that it then deletes, marks itself non-dumpable, and lives outside the agent's Landlock domain, so even root in the sandbox gets `EACCES` on its memory and environment. The agent gets a dummy key, and its only route out is the relay's port, which forwards only `/v1/*` to the router and pins the model id.
 
-The relay also translates between protocols. Codex speaks the OpenAI Responses API and resends the whole conversation every turn. The router's Responses endpoint caps request bodies at about 100 KB, which a real task exceeds within a few turns, while its Chat Completions endpoint accepts megabytes. So the relay serves Responses on top of Chat Completions, streaming in both directions: messages, tool calls and their outputs, images, reasoning effort, and usage including cached tokens.
+The relay also translates between protocols. Codex speaks the OpenAI Responses API and resends the whole conversation every turn. When we ran these evaluations, the router's Responses endpoint capped request bodies at about 100 KB, which a real task exceeds within a few turns, while its Chat Completions endpoint accepts megabytes. So the relay serves Responses on top of Chat Completions, streaming in both directions: messages, tool calls and their outputs, images, reasoning effort, and usage including cached tokens.
 
 Last, it adapts to what Codex expects. Codex groups MCP servers and its sub-agent tools into `namespace` tools, which Chat Completions doesn't have, so the relay flattens them and maps the calls back. We also register the relay as a custom provider, so Codex compacts long contexts locally instead of asking for server-side compaction, which only OpenAI offers.
 
@@ -221,7 +221,7 @@ Most of the work was not the happy path. In case you're building something simil
 | `pull access denied` for a private image | Jobs take no registry credentials | apply build layers inside the sandbox |
 | kaniko fails on `rm -rf /tmp/*` | it runs RUN steps in the Job's own filesystem | skip the Job's mounted file in cleanups |
 | world never becomes healthy | apps talk to each other on ports we hadn't allowed | probe each image's listening ports |
-| `413 Payload Too Large` | Responses endpoint caps bodies at ~100 KB | serve Responses over Chat Completions |
+| `413 Payload Too Large` | Responses endpoint capped bodies at ~100 KB (now 32 MB) | serve Responses over Chat Completions |
 | `RemoteProtocolError` after hours | one exec stream for a 2-hour command | detached commands, short polls |
 | Codex sees no MCP tools | `namespace` tool type dropped | flatten and map back |
 | "remote compaction v2" errors | Codex treats the relay as OpenAI | register it as a custom provider |
@@ -236,7 +236,7 @@ Each adapter exists because of one missing feature. In order of impact:
 
 The first is private image pulls in Jobs. A Job in the org that owns a private `cr.hf.co` image can't pull it (`pull access denied`), and Jobs take no registry credentials either. Private pulls would remove adapter 2's layer streaming, the 3–7 minutes it adds per sandbox, and the stream failures we hit under load.
 
-The second is larger request bodies on the router's Responses endpoint. `/v1/responses` rejects bodies over about 100 KB, while `/v1/chat/completions` accepts megabytes. With that limit raised, and Codex's `namespace` tools accepted, Codex could call the router directly, and adapter 3's translation would go away.
+The second was larger request bodies on the router's Responses endpoint, and it has since shipped: `/v1/responses` now accepts bodies up to 32 MB, the same as `/v1/chat/completions` ([huggingface/responses.js#69](https://github.com/huggingface/responses.js/pull/69)). Once Codex's `namespace` tools are accepted too, Codex could call the router directly, and adapter 3's translation would go away.
 
 Third, network policies need to cover multi-service sandboxes. Policies shipped in `huggingface_hub` 2.5.0 (see adapter 1), but to replace the Landlock wrapper and the CONNECT proxy for every PLE task, they also need to cover processes running as other users and processes that outlive their command, plus a way to tighten the policy after setup.
 
