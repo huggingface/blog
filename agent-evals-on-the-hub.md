@@ -168,7 +168,7 @@ Shared, one-time: building the 12 world images took 13 kaniko jobs, 11.7 hours o
 `cpu-performance`, for $22.21 (including one failed build). The orchestrator jobs ran on
 `cpu-basic` for 17 hours in total, for $0.17.
 
-Inference dominates the bill, and caching keeps it low. Agents resend their whole context every turn: terminus-2 read 895M input tokens and Codex 1.23B, but 96% and 99% of them were cache hits. The ranges come from the router's own per-token prices, which varied between calls in our measurements ($0.15–0.225 per million uncached input tokens, about $0.03 cached, $0.50–0.75 output).
+Inference is the most expensive part, but [caching](https://www.ibm.com/think/topics/prompt-caching) reduces the costs. Agents resend their whole context every turn: terminus-2 read 895M input tokens and Codex 1.23B, but 96% and 99% of them were cache hits. The ranges come from the router's own per-token prices, which varied between calls in our measurements ($0.15–0.225 per million uncached input tokens, about $0.03 cached, $0.50–0.75 output).
 
 Sandboxes are almost free. CPU sandboxes cost $0.01–0.03 an hour, so even 29 trials in parallel, each with its own grader sandbox, add up to about two dollars. The judge cost is an estimate: the graders don't record token usage, so we estimated it from the size of what each rubric call reads, with Opus 5.5 at $4 / $20 per million tokens.
 
