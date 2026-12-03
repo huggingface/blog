@@ -7,8 +7,8 @@ authors:
 
 # Evaluating agents on the Hub: a benchmark run with no machine of your own
 
-If you want to evaluate an agent on a realistic, long-running benchmark without keeping a machine awake for a day, you can now run the whole thing on the Hugging Face Hub. We ran 2 full agent evaluations of [GLM-5.3-Flash](https://huggingface.co/zai-org/GLM-5.3-Flash) on Google's [Physical-Engineering's Last Exam
-(PLE)](https://huggingface.co/datasets/google/physical-engineerings-last-exam) entirely on the Hugging Face Hub.
+If you want to evaluate an agent on a realistic, long-running benchmark without keeping a machine awake for a day, you can now run the whole thing on the Hugging Face Hub. We evaluated six open models, from [GLM-5.3-Flash](https://huggingface.co/zai-org/GLM-5.3-Flash) to [Hy4](https://huggingface.co/tencent/Hy4), on Google's [Physical-Engineering's Last Exam
+(PLE)](https://huggingface.co/datasets/google/physical-engineerings-last-exam) entirely on the Hugging Face Hub, three of them with two different harnesses.
 
 That's harder than it sounds, because agent benchmarks are no longer a prompt and an answer. Each task is a
 [container](https://www.docker.com/resources/what-container/) holding a whole project, sometimes with several apps running
@@ -28,13 +28,13 @@ with harnesses that weren't built for it.
 
 ## In short
 
-Every piece of the run lives on the Hub. The benchmark's tasks are a [gated dataset](https://huggingface.co/datasets/google/physical-engineerings-last-exam), GLM-5.3-Flash is served through [Inference Providers](https://huggingface.co/docs/inference-providers), and the evaluation framework, [Harbor](https://www.harborframework.com/), runs each task in an [HF Jobs](https://huggingface.co/docs/hub/jobs-overview) sandbox, which is serverless CPU and GPU compute. Each PLE task comes with a Docker image, and the complex ones are stored in the Hub's [container registry](https://huggingface.co/docs/hub/en/container-images). Each finished trial is pushed to a private dataset as a [session trace](https://huggingface.co/docs/hub/en/session-traces-format). Once you've run the `launch_job.sh` script, you can close your laptop.
+Every piece of the run lives on the Hub. The benchmark's tasks are a [gated dataset](https://huggingface.co/datasets/google/physical-engineerings-last-exam), the models are served through [Inference Providers](https://huggingface.co/docs/inference-providers), and the evaluation framework, [Harbor](https://www.harborframework.com/), runs each task in an [HF Jobs](https://huggingface.co/docs/hub/jobs-overview) sandbox, which is serverless CPU and GPU compute. Each PLE task comes with a Docker image, and the complex ones are stored in the Hub's [container registry](https://huggingface.co/docs/hub/en/container-images). Each finished trial is pushed to a private dataset as a [session trace](https://huggingface.co/docs/hub/en/session-traces-format). Once you've run the `launch_job.sh` script, you can close your laptop.
 
-We evaluated GLM-5.3-Flash with 2 harnesses, Harbor's [Terminus-2](https://github.com/harbor-framework/terminal-bench-1/tree/main/terminal_bench/agents/terminus_2) and OpenAI's [Codex](https://github.com/openai/Codex). Connecting them to the Hub took three thin adapters, the infrastructure kind of harness adapter: an environment adapter between Harbor and HF Jobs sandboxes, an image adapter for multi-stage task images, and a model adapter, a loopback relay that lets an agent inside the sandbox reach Inference Providers without ever seeing a token. Each is explained in detail below.
+We evaluated all six models with Harbor's [Terminus-2](https://github.com/harbor-framework/terminal-bench-1/tree/main/terminal_bench/agents/terminus_2), and GLM-5.3-Flash and the two Inkling models also with OpenAI's [Codex](https://github.com/openai/Codex), the harness the PLE leaderboard uses. Connecting them to the Hub took three thin adapters, the infrastructure kind of harness adapter: an environment adapter between Harbor and HF Jobs sandboxes, an image adapter for multi-stage task images, and a model adapter, a loopback relay that lets an agent inside the sandbox reach Inference Providers without ever seeing a token. Each is explained in detail below.
 
-A full run costs about $50–60. PLE has 29 tasks and the agent gets 3 attempts (trials) at each, which comes to $47–60 per harness, almost all of it inference; sandboxes add about two dollars.
+A full run costs between about $7 and $220. PLE has 29 tasks and the agent gets 3 attempts (trials) at each; for GLM-5.3-Flash that came to $47–60 per harness, almost all of it inference, and sandboxes add about two dollars. Bigger models and longer Codex sessions cost more, as the cost section shows.
 
-The harness matters as much as anything else. On the same tasks, with the same model and the same judge, GLM-5.3-Flash scores 0.273 with terminus-2 and 0.152 with Codex. The [Harness Leaderboard](https://huggingface.co/spaces/joelniklaus/harness-leaderboard) compares more agent harnesses on the same benchmarks.
+The harness matters as much as the model. On the same tasks, with the same model and the same judge, GLM-5.3-Flash scores 0.273 with terminus-2 and 0.152 with Codex, while both Inkling models do better with Codex. Across the six models, Hy4 scores highest, at 0.349 with terminus-2. The [Harness Leaderboard](https://huggingface.co/spaces/joelniklaus/harness-leaderboard) compares more agent harnesses on the same benchmarks.
 
 ## Why run evaluations on the Hub
 
@@ -119,18 +119,34 @@ network, before confinement, in a private Node.js so the world's own apps keep t
 
 ## Results on PLE
 
-Below, you can find the results of GLM-5.3-Flash with both harnesses. Claude Opus-5.5 was leveraged as a judge for rubric and checks-judge tasks, as in PLE's own setup (see the [paper](https://huggingface.co/papers/2610.30537) for details).
-The score is a mean over the 29 dev tasks of each task's mean reward over 3 attempts.
+Below are the results of six open models, all served through Inference Providers. Claude Opus-5.5 was leveraged as a judge for rubric and checks-judge tasks, as in PLE's own setup (see the [paper](https://huggingface.co/papers/2610.30537) for details).
+Each score is a mean over the 29 dev tasks of each task's mean reward over 3 attempts.
 
-| Harness | All 29 tasks | 12 world tasks | 17 other tasks |
-|---|---|---|---|
-| terminus-2 (150-turn cap) | **0.273** | 0.333 | 0.230 |
-| Codex 0.162.1 (reasoning `high`, 6 h limit) | **0.152** | 0.214 | 0.108 |
+| Model | Provider | Harness | All 29 tasks | 12 world tasks | 17 other tasks |
+|---|---|---|---|---|---|
+| [Hy4](https://huggingface.co/tencent/Hy4) | deepinfra | terminus-2 | 0.349 | 0.360 | 0.341 |
+| [Inkling-2-Small](https://huggingface.co/thinkingmachines/Inkling-2-Small) | primeintellect | Codex | 0.278 | 0.291 | 0.269 |
+| | | terminus-2 | 0.231 | 0.292 | 0.188 |
+| [GLM-5.3-Flash](https://huggingface.co/zai-org/GLM-5.3-Flash) | fireworks-ai | terminus-2 | 0.273 | 0.333 | 0.230 |
+| | | Codex | 0.152 | 0.214 | 0.108 |
+| [GLM-5.3](https://huggingface.co/zai-org/GLM-5.3) | deepinfra | terminus-2 | 0.266 | 0.294 | 0.245 |
+| [Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) | primeintellect | Codex | 0.212 | 0.294 | 0.154 |
+| | | terminus-2 | 0.157 | 0.285 | 0.067 |
+| [Hy4-flash](https://huggingface.co/tencent/Hy4-flash) | deepinfra | terminus-2 | 0.172 | 0.234 | 0.128 |
+
+terminus-2 ran with a 150-turn cap; Codex is version 0.162.1 with reasoning effort `high` and the 6-hour task limit. GLM-5.3-Flash ran on dataset revision `e0c21fa`, before the dataset was re-published; the other models ran on `9ca4de8`. The two tasks that differ between the revisions scored 0 for every model and harness. The aggregate results of every run are public in [OpenEvals/ple-harbor-results](https://huggingface.co/datasets/OpenEvals/ple-harbor-results), and they're shown on the PLE leaderboard as community results from open pull requests on the model repos; the traces stay private because they contain task data.
+
+<img class="block dark:hidden" src="https://huggingface.co/buckets/OpenEvals/hub-agent-evals-blog-figures/resolve/ple-models-by-harness-hf-light.png" alt="Mean reward of six open models on PLE with terminus-2 and Codex, overall and for the 12 world tasks and 17 other tasks. Hy4 scores 0.349 with terminus-2. Codex beats terminus-2 for Inkling-2-Small and Inkling-2-Mini, terminus-2 beats Codex for GLM-5.3-Flash." width="100%">
+<img class="hidden dark:block" src="https://huggingface.co/buckets/OpenEvals/hub-agent-evals-blog-figures/resolve/ple-models-by-harness-hf-dark.png" alt="Mean reward of six open models on PLE with terminus-2 and Codex, overall and for the 12 world tasks and 17 other tasks. Hy4 scores 0.349 with terminus-2. Codex beats terminus-2 for Inkling-2-Small and Inkling-2-Mini, terminus-2 beats Codex for GLM-5.3-Flash." width="100%">
+
+The ranking depends on the harness. GLM-5.3-Flash does much better with terminus-2, while Inkling-2-Small and Inkling-2-Mini do better with Codex, so no single harness gives a fair comparison across models. For the Inkling models, almost all of the difference is on the 17 non-world tasks; on the world tasks, the two harnesses land within a hundredth of each other. Under terminus-2, the weaker models often hit the 150-turn cap without submitting anything (42 of 87 attempts for Inkling-2-Mini, against 10 for Hy4), which Codex, with no turn cap, avoids.
+
+The chart below takes GLM-5.3-Flash task by task.
 
 <img class="block dark:hidden" src="https://huggingface.co/buckets/OpenEvals/hub-agent-evals-blog-figures/resolve/ple-per-task-by-harness-hf-light.png" alt="Per-task reward of GLM-5.3-Flash on the 29 PLE dev tasks with terminus-2 and with Codex, mean of 3 attempts, in two panels: 12 world tasks and 17 other tasks. terminus-2 is higher on 24 tasks, Codex on 3, and 2 are tied at zero." width="100%">
 <img class="hidden dark:block" src="https://huggingface.co/buckets/OpenEvals/hub-agent-evals-blog-figures/resolve/ple-per-task-by-harness-hf-dark.png" alt="Per-task reward of GLM-5.3-Flash on the 29 PLE dev tasks with terminus-2 and with Codex, mean of 3 attempts, in two panels: 12 world tasks and 17 other tasks. terminus-2 is higher on 24 tasks, Codex on 3, and 2 are tied at zero." width="100%">
 
-The harness is a first-class variable. With the same model, tasks and judge, terminus-2 beats Codex on 24 of 29 tasks; Codex wins 3, and 2 are tied at zero. The gap holds when the task set is resampled, and the PLE leaderboard shows the same effect across models: for some open models, the best and worst harness differ by a factor of four.
+For GLM-5.3-Flash, with the same tasks and judge, terminus-2 beats Codex on 24 of 29 tasks; Codex wins 3, and 2 are tied at zero. The gap holds when the task set is resampled, and the PLE leaderboard shows the same effect across models: for some open models, the best and worst harness differ by a factor of four.
 
 Under Codex, GLM-5.3-Flash keeps its sessions short. It works for a median of 4.4 minutes per task and then writes a completion summary, rather than running out of time. Under terminus-2, the median is about 15 minutes on the world tasks.
 
@@ -138,11 +154,11 @@ The worlds aren't the hardest part. Both harnesses score higher on the world tas
 
 Variance within a task is real. The three attempts at one task range from 0.14 to 0.61 in places, so single-attempt numbers on 29 tasks would be noisy, while the 3-attempt mean is stable to about ±0.015 for this setup.
 
-These numbers aren't leaderboard submissions. The full list of caveats is in [Limitations](#limitations).
+These are community results, not official leaderboard submissions. The full list of caveats is in [Limitations](#limitations).
 
 ## What it cost
 
-Everything below is billed to one org: Jobs and sandboxes by the minute, the model per token
+The two GLM-5.3-Flash runs are the ones we costed in full. Everything below is billed to one org: Jobs and sandboxes by the minute, the model per token
 through Inference Providers, the judge per token on its own API. The table covers every trial
 that went into the two scores, including the ones that failed and were re-run; it leaves out
 development probes and smoke tests.
@@ -170,15 +186,29 @@ For scale, the PLE leaderboard lists about $14 per task for GLM 5.2 with Codex a
 GLM-5.3-Flash is a smaller, much cheaper model, and with this harness it also stops much
 earlier.
 
+For the other runs, here is the model cost alone, from the token counts in the trajectories at the router's per-token prices. Sandboxes and the judge add a similar few dollars per run as for GLM-5.3-Flash.
+
+| Model | terminus-2 | Codex |
+|---|---|---|
+| Hy4 | $85 | |
+| GLM-5.3 | $201 | |
+| Inkling-2-Small | $41 | ≈ $220 |
+| Inkling-2-Mini | $18 | ≈ $216 |
+| Hy4-flash | $7 | |
+
+Codex costs much more per run than terminus-2 for the same model. It has no turn cap, keeps full tool outputs and images in its history, and makes many small calls that each resend the context, so the Inkling Codex runs read 6–11 billion input tokens, most of them cache hits. Provider prices matter too: GLM-5.3 cost more than Hy4 mainly because its provider charges about three times as much for cached input, and it also wrote about twice as many output tokens.
+
 ## Limitations
 
-These runs aren't leaderboard submissions. terminus-2 isn't one of the leaderboard's harnesses, and it ran with a 150-turn cap. Codex ran with reasoning effort `high`, the highest the router accepts, rather than `max`, with web search disabled. It also ran through the relay's Responses-to-Chat translation, which doesn't send the model's reasoning back to it between turns. And Codex has no built-in settings for GLM-5.3-Flash, so it used fallback values, including a context window smaller than the model's, which makes it compact earlier.
+These runs aren't official leaderboard submissions. terminus-2 isn't one of the leaderboard's harnesses, and it ran with a 150-turn cap. Codex ran with reasoning effort `high`, the highest the router accepts, rather than `max`, with web search disabled. It also ran through the relay's Responses-to-Chat translation, which doesn't send the model's reasoning back to it between turns. And Codex has no built-in settings for GLM-5.3-Flash, so it used fallback values, including a context window smaller than the model's, which makes it compact earlier.
 
 Network isolation is weaker for world tasks. Landlock filters by port, not by address, so a process in a world task could reach any internet host on one of the ~40 allowed app ports (never 80 or 443). UDP isn't blocked in any task.
 
 World tasks depend on private images. Their images live in a private repo in the Hub's container registry, and Jobs can't pull private images yet, so adapter 2 streams the build layers into each sandbox instead. Those images are also rebuilt on today's base: they're layered onto the current public `python:3.13-slim-trixie`, so if that tag moves, the base under the build layers changes.
 
-Some trials were re-run. Trials that failed because of our harness, not the agent, were re-run with the same attempt count: 7 in the terminus-2 runs (6 hit a port gap in two world images, 1 lost its terminal) and 10 in the Codex run (cut exec streams, remote compaction). We re-ran only the graders, not the agents, for the first terminus-2 run, after a working-directory bug in our backend, and for two Codex trials (a DNS failure and a timeout). One Codex trial that crashed but was still graded 0.0 was excluded in favour of its re-run.
+Some trials were re-run. Trials that failed because of our harness, not the agent, were re-run with the same attempt count: 7 in the terminus-2 runs (6 hit a port gap in two world images, 1 lost its terminal) and 10 in the Codex run (cut exec streams, remote compaction). We re-ran only the graders, not the agents, for the first terminus-2 run, after a working-directory bug in our backend, and for two Codex trials (a DNS failure and a timeout). One Codex trial that crashed but was still graded 0.0 was excluded in favour of its re-run. In the later runs, 5 Hy4-flash attempts and 1 GLM-5.3 attempt that lost their sandbox or hit a provider error were re-run the same way.
+
+The models ran on different providers, chosen for price and tool-call support, and a provider's serving setup, such as quantization, can change a score. Codex runs also hit one limit of our setup: when the images in a Codex session's history passed the router's 30 MB per-request limit, the session ended early. That happened in 5 Inkling attempts, all on the floor-plan tasks, and they count as graded zeros.
 
 Three attempts per task is not many. Attempts at the same task vary a lot (0.14 to 0.61 in one case). The 29-task means are stable to about ±0.015 over attempts, but a different set of tasks could move them by ±0.08.
 
@@ -257,8 +287,11 @@ Harnesses and framework:
 
 Models:
 
-- Evaluated: [zai-org/GLM-5.3-Flash](https://huggingface.co/zai-org/GLM-5.3-Flash), served by
-  fireworks-ai through Inference Providers
+- Evaluated, through Inference Providers: [zai-org/GLM-5.3-Flash](https://huggingface.co/zai-org/GLM-5.3-Flash)
+  (fireworks-ai), [zai-org/GLM-5.3](https://huggingface.co/zai-org/GLM-5.3),
+  [tencent/Hy4](https://huggingface.co/tencent/Hy4) and [tencent/Hy4-flash](https://huggingface.co/tencent/Hy4-flash)
+  (deepinfra), [thinkingmachines/Inkling-2-Small](https://huggingface.co/thinkingmachines/Inkling-2-Small) and
+  [thinkingmachines/Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) (primeintellect)
 - Judge: Claude Opus 5.5 ([Anthropic](https://www.anthropic.com/claude)), the judge PLE's
   rubric and checks-judge graders are calibrated with
 
