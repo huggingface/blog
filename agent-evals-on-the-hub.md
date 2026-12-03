@@ -208,7 +208,7 @@ Finally, terminus-2 has no image input and no MCP client. It scored near zero on
 
 ## What broke, and what we changed
 
-Most of the work was not the happy path. In case you're building something similar:
+In case you're building something similar, here are some things you can leverage:
 
 | Symptom | Cause | Fix |
 |---|---|---|
@@ -225,27 +225,13 @@ Each of these turned into a failed trial first. Because every trial's trace and 
 archive land in the dataset as soon as they exist, a failure is an archive to read rather
 than a log that scrolled away, and a partial failure is a regrade rather than a re-run.
 
-## What would make the adapters unnecessary
-
-Each adapter exists because of one missing feature. In order of impact:
-
-The first is private image pulls in Jobs. A Job in the org that owns a private `cr.hf.co` image can't pull it (`pull access denied`), and Jobs take no registry credentials either. Private pulls would remove adapter 2's layer streaming, the 3–7 minutes it adds per sandbox, and the stream failures we hit under load.
-
-The second was larger request bodies on the router's Responses endpoint, and it has since shipped: `/v1/responses` now accepts bodies up to 32 MB, the same as `/v1/chat/completions` ([huggingface/responses.js#69](https://github.com/huggingface/responses.js/pull/69)). Once Codex's `namespace` tools are accepted too, Codex could call the router directly, and adapter 3's translation would go away.
-
-Third, network policies need to cover multi-service sandboxes. Policies shipped in `huggingface_hub` 2.5.0 (see adapter 1), but to replace the Landlock wrapper and the CONNECT proxy for every PLE task, they also need to cover processes running as other users and processes that outlive their command, plus a way to tighten the policy after setup.
-
-Fourth, detached commands should survive disconnects: start a process, read its output from an offset, and get its exit code later. We built this from files and polling after cut streams killed 8 of 87 Codex trials.
-
-Last come image builds and scoped tokens: a build job type with BuildKit and enough memory, and short-lived inference tokens limited to one model and one org's billing, so that an agent in a sandbox could hold its own key.
-
 ## What's next
 
-The network policies and private-image support described here are what PLE needs on top of Harbor's built-in `hf-sandbox` environment. We'd like them to land upstream, so that a benchmark like PLE runs with `-e hf-sandbox` too.
+We plan to land all features into HF's infra, making the adapters unnecessary. This way, you'll be able to run everything with Harbor's built-in `hf-sandbox` environment.
 
-The model relay is harness-agnostic: anything that runs inside the sandbox and speaks an OpenAI-style API can use it. So pi, opencode and hermes are next, which would also connect this evaluation path to the harness adapters trained in [Introducing harness adapters](https://huggingface.co/blog/harness-adapters-at-scale).
+We've already made the [code base](https://github.com/NielsRogge/harbor-hf-jobs) more general, so that it works with any Harbor benchmark. We've already ran evals for [Long-Horizon-Terminal-Bench](https://huggingface.co/datasets/IntelligenceLab/Long-Horizon-Terminal-Bench) and [Terminal-Bench v4.1](https://huggingface.co/datasets/harborframework/terminal-bench), more on that soon.
 
-For leaderboard-grade Codex numbers, we plan a small A/B test with reasoning passed back to the model, to measure how much the protocol translation costs.
+We also plan to evaluate the harness adapters trained in [Introducing harness adapters](https://huggingface.co/blog/harness-adapters-at-scale).
 
 ## Openings: run your own benchmark this way
 
