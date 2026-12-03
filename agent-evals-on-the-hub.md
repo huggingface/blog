@@ -7,7 +7,7 @@ authors:
 
 # Evaluating agents on the Hub: a benchmark run with no machine of your own
 
-If you want to evaluate an agent on a realistic, long-running benchmark without keeping a machine awake for a day, you can now run everything on the Hugging Face Hub. We evaluated six open models, from [GLM-5.3-Flash](https://huggingface.co/zai-org/GLM-5.3-Flash) to [Hy4](https://huggingface.co/tencent/Hy4), on Google's [Physical-Engineering's Last Exam (PLE)](https://huggingface.co/datasets/google/physical-engineerings-last-exam) entirely on the Hub, with two different harnesses. Code is [here](https://github.com/NielsRogge/harbor-hf-jobs).
+TDLR: Agents can now be evaluated on realistic, long-running benchmarks entirely on the Hugging Face Hub. We evaluated six open models, from [GLM-5.3-Flash](https://huggingface.co/zai-org/GLM-5.3-Flash) to [Hy4](https://huggingface.co/tencent/Hy4), on Google's [Physical-Engineering's Last Exam (PLE)](https://huggingface.co/datasets/google/physical-engineerings-last-exam), with two different harnesses, with all pieces, from sandboxing to traces, running on HF's infrastructure. Code is [here](https://github.com/NielsRogge/harbor-hf-jobs).
 
 Agent benchmarks are no longer a prompt and an answer. Each task is a [container](https://www.docker.com/resources/what-container/) holding a whole project, sometimes with several apps running inside it. A [harness](https://en.wikipedia.org/wiki/Agent_harness) drives the model through tens or hundreds of tool calls, and grading may need a container of its own plus an [LLM judge](https://en.wikipedia.org/wiki/LLM-as-a-Judge). Running all of this usually takes a workstation with Docker, a handful of API keys, and a laptop that has to stay awake for a day.
 
