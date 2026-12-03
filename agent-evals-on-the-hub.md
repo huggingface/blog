@@ -26,6 +26,8 @@ reporting uncertainty, deciding what to open), start with
 This post is the second half. It focuses on running a large, hard and private benchmark at scale on the Hub,
 with harnesses that weren't built for it.
 
+<img src="https://huggingface.co/buckets/OpenEvals/hub-agent-evals-blog-figures/resolve/ple-leaderboard-hub.webp" alt="The leaderboard on the google/physical-engineerings-last-exam dataset page on the Hub, with tencent/Hy4 first at 34.9, followed by thinkingmachines/Inkling-2-Small, zai-org/GLM-5.3-Flash, zai-org/GLM-5.3 and other models." width="100%">
+
 ## In short
 
 Every piece of the run lives on the Hub. The benchmark's tasks are a [gated dataset](https://huggingface.co/datasets/google/physical-engineerings-last-exam), the models are served through [Inference Providers](https://huggingface.co/docs/inference-providers), and the evaluation framework, [Harbor](https://www.harborframework.com/), runs each task in an [HF Jobs](https://huggingface.co/docs/hub/jobs-overview) sandbox, which is serverless CPU and GPU compute. Each PLE task comes with a Docker image, and the complex ones are stored in the Hub's [container registry](https://huggingface.co/docs/hub/en/container-images). Each finished trial is pushed to a private dataset as a [session trace](https://huggingface.co/docs/hub/en/session-traces-format). Once you've run the `launch_job.sh` script, you can close your laptop.
