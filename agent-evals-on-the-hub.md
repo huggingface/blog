@@ -142,7 +142,7 @@ For GLM-5.3-Flash, with the same tasks and judge, terminus-2 beats Codex on 24 o
 
 Under Codex, GLM-5.3-Flash keeps its sessions short. It works for a median of 4.4 minutes per task and then writes a completion summary, rather than running out of time. Under terminus-2, the median is about 15 minutes on the world tasks.
 
-The worlds aren't the hardest part. Both harnesses score higher on the world tasks than on the others, even though terminus-2 has no MCP client and reached the apps only with `curl`.
+The worlds turned out to be not the hardest tasks. Both harnesses score higher on the world tasks than on the others, even though terminus-2 has no MCP client and reached the apps only with `curl`.
 
 Variance within a task is real. The three attempts at one task range from 0.14 to 0.61 in places, so single-attempt numbers on 29 tasks would be noisy, while the 3-attempt mean is stable to about ±0.015 for this setup.
 
