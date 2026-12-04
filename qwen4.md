@@ -499,9 +499,9 @@ print(response.choices[0].message.content)
 
 When you're done, delete the endpoint with `hf endpoints delete qwen4-35b-a3b`.
 
-## Dell Enterprise Hub (coming soon)
+## Dell Enterprise Hub
 
-Qwen4-35B-A3B will soon be available on the [Dell Enterprise Hub](https://dell.huggingface.co/authenticated/models/Qwen/Qwen4-35B-A3B), with optimized recipes for Dell AI Servers. Once available, install the `dell-ai` CLI:
+Qwen4-35B-A3B is available on the [Dell Enterprise Hub](https://dell.huggingface.co/authenticated/models/Qwen/Qwen4-35B-A3B), with optimized recipes for Dell AI Servers. To deploy it, install the `dell-ai` CLI:
 
 ```sh
 pip install dell-ai && dell-ai login
