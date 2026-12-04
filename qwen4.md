@@ -327,6 +327,68 @@ curl http://localhost:8000/v1/chat/completions \
 
 ## Cloud Deployments
 
+### AWS SageMaker AI (coming soon)
+
+Qwen4-35B-A3B will soon be deployable on Amazon SageMaker AI with the Hugging Face vLLM container for SageMaker (`public.ecr.aws/huggingface/huggingface/hubcap:vllm-qwen4`), which reads the vLLM arguments from `SM_VLLM_*` environment variables. As SageMaker AI pulls images from a private Amazon ECR repository, copy the image to your account first:
+
+```shell
+export REGISTRY=$(aws sts get-caller-identity --query Account --output text).dkr.ecr.us-east-1.amazonaws.com
+aws ecr create-repository --repository-name hubcap --region us-east-1
+aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin $REGISTRY
+docker pull public.ecr.aws/huggingface/huggingface/hubcap:vllm-qwen4
+docker tag public.ecr.aws/huggingface/huggingface/hubcap:vllm-qwen4 $REGISTRY/hubcap:vllm-qwen4
+docker push $REGISTRY/hubcap:vllm-qwen4
+```
+
+The recipe below serves the FP8 checkpoint on an `ml.p5.4xlarge` instance (1 x NVIDIA H100 80GB), with LMCache disabled as the hybrid attention layers of Qwen4-35B-A3B aren't supported by it:
+
+```python
+import json
+import os
+
+import boto3
+
+region = "us-east-1"
+name = "qwen4-35b-a3b"
+
+sagemaker = boto3.client("sagemaker", region_name=region)
+
+sagemaker.create_model(
+    ModelName=name,
+    ExecutionRoleArn=os.getenv("SAGEMAKER_ROLE_ARN"),
+    PrimaryContainer={
+        "Image": f"{os.getenv('REGISTRY')}/hubcap:vllm-qwen4",
+        "Environment": {
+            "HF_ENABLE_LMCACHE": "0",
+            "SM_VLLM_MODEL": "Qwen/Qwen4-35B-A3B-FP8",
+            "SM_VLLM_TRUST_REMOTE_CODE": "true",
+            "SM_VLLM_MAX_MODEL_LEN": "auto",
+            "SM_VLLM_KV_CACHE_DTYPE": "nvfp4",
+            "SM_VLLM_ENABLE_AUTO_TOOL_CHOICE": "true",
+            "SM_VLLM_TOOL_CALL_PARSER": "qwen4",
+            "SM_VLLM_REASONING_PARSER": "qwen4",
+            "SM_VLLM_SPECULATIVE_CONFIG": json.dumps({"method": "mtp", "num_speculative_tokens": 2, "index_share_for_mtp_iteration": True}),
+        },
+    },
+)
+
+sagemaker.create_endpoint_config(
+    EndpointConfigName=name,
+    ProductionVariants=[
+        {
+            "VariantName": "AllTraffic",
+            "ModelName": name,
+            "InstanceType": "ml.p5.4xlarge",
+            "InitialInstanceCount": 1,
+            "ContainerStartupHealthCheckTimeoutInSeconds": 1800,
+        }
+    ],
+)
+
+sagemaker.create_endpoint(EndpointName=name, EndpointConfigName=name)
+sagemaker.get_waiter("endpoint_in_service").wait(EndpointName=name)
+```
+
 ### Google Cloud
 
 You can deploy Qwen4-35B-A3B on [Gemini Enterprise Agent Platform](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/open-models/vllm/use-vllm) (formerly Vertex AI) with the [Hugging Face vLLM container for Google Cloud](https://github.com/huggingface/gcloud-containers). The recipe below runs the vLLM setup above on an `a3-highgpu-2g` instance (2 x NVIDIA H100 80GB).
@@ -435,6 +497,23 @@ print(response.choices[0].message.content)
 ```
 
 When you're done, delete the endpoint with `hf endpoints delete qwen4-35b-a3b`.
+
+## Dell Enterprise Hub (coming soon)
+
+Qwen4-35B-A3B will soon be available on the [Dell Enterprise Hub](https://dell.huggingface.co/authenticated/models/Qwen/Qwen4-35B-A3B), with optimized recipes for Dell AI Servers. Once available, install the `dell-ai` CLI:
+
+```sh
+pip install dell-ai && dell-ai login
+```
+
+And use it to deploy Qwen4-35B-A3B on e.g., a Dell PowerEdge XE9680 with NVIDIA H200:
+
+```sh
+dell-ai models deploy --model-id Qwen/Qwen4-35B-A3B \
+    --engine docker \
+    --platform-id xe9680-nvidia-h200 \
+    --gpus 1
+```
 
 ## **Reinforcement Learning of Qwen 4 for cyber defense with TRL**
 
