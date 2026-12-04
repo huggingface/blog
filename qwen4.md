@@ -329,9 +329,7 @@ curl http://localhost:8000/v1/chat/completions \
 
 ### Google Cloud
 
-You can deploy Qwen4-35B-A3B on [Gemini Enterprise Agent Platform](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/open-models/vllm/use-vllm) (formerly Vertex AI) on Google Cloud with the [Hugging Face vLLM container for Google Cloud](https://github.com/huggingface/gcloud-containers), using the Python SDK (`google-cloud-aiplatform`). The container maps the Agent Platform port and routes automatically, and sets the tensor parallel size to the number of GPUs on the instance.
-
-The recipe below serves `Qwen/Qwen4-35B-A3B` on an `a3-highgpu-2g` instance (2 x NVIDIA H100 80GB), with an FP8 indexer cache, and with tool calling and reasoning enabled. As the BF16 weights (\~114 GB) don't fit on the boot disk of the instance, the recipe sets a shared memory size large enough for the container to download the weights to `/dev/shm` instead.
+You can deploy Qwen4-35B-A3B on [Gemini Enterprise Agent Platform](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/open-models/vllm/use-vllm) (formerly Vertex AI) with the [Hugging Face vLLM container for Google Cloud](https://github.com/huggingface/gcloud-containers). The recipe below runs the same vLLM setup as above on an `a3-ultragpu-8g` instance (8 x NVIDIA H200 141GB), with one replica per GPU via data parallelism.
 
 ```shell
 pip install google-cloud-aiplatform openai --upgrade
@@ -357,9 +355,11 @@ model = aiplatform.Model.upload(
         "--enable-auto-tool-choice",
         "--tool-call-parser=qwen4",
         "--reasoning-parser=qwen4",
+        '--speculative-config={"method": "mtp", "num_speculative_tokens": 2, "index_share_for_mtp_iteration": true}',
+        "--data-parallel-size=8",
     ],
     serving_container_invoke_route_prefix="/*",
-    serving_container_shared_memory_size_mb=192 * 1024,
+    serving_container_shared_memory_size_mb=192 * 1024,  # weights are downloaded to /dev/shm
     serving_container_deployment_timeout=3600,
 )
 
@@ -367,37 +367,14 @@ endpoint = aiplatform.Endpoint.create(display_name="qwen4-35b-a3b", dedicated_en
 
 model.deploy(
     endpoint=endpoint,
-    machine_type="a3-highgpu-2g",
-    accelerator_type="NVIDIA_H100_80GB",
-    accelerator_count=2,
+    machine_type="a3-ultragpu-8g",
+    accelerator_type="NVIDIA_H200_141GB",
+    accelerator_count=8,
     deploy_request_timeout=3600,
 )
 ```
 
-To deploy with SGLang instead, use the [Hugging Face SGLang container for Google Cloud](https://github.com/huggingface/gcloud-containers) and its arguments:
-
-```python
-model = aiplatform.Model.upload(
-    display_name="qwen4-35b-a3b",
-    serving_container_image_uri="us-docker.pkg.dev/huggingface-public/containers/sglang:qwen4",
-    serving_container_args=[
-        "--model-path=Qwen/Qwen4-35B-A3B",
-        "--served-model-name=Qwen/Qwen4-35B-A3B",
-        "--trust-remote-code",
-        "--qsa-indexer-dtype=fp8_e4m3",
-        "--linear-attn-prefill-backend=flashinfer",
-        "--linear-attn-decode-backend=flashinfer",
-        "--mamba-ssm-dtype=bfloat16",
-        "--tool-call-parser=qwen4",
-        "--reasoning-parser=qwen4",
-    ],
-    serving_container_invoke_route_prefix="/*",
-    serving_container_shared_memory_size_mb=192 * 1024,
-    serving_container_deployment_timeout=3600,
-)
-```
-
-Once deployed, you can send OpenAI-compatible requests to the dedicated endpoint with the OpenAI client:
+Once deployed, send OpenAI-compatible requests to the dedicated endpoint:
 
 ```python
 import google.auth
