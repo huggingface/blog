@@ -11,7 +11,7 @@ Memory tools for coding agents have multiplied over the past year, each promisin
 
 Real coding conversations look nothing like chat. Most of a transcript is tool calls, file reads, command output, diffs and dead ends. When you ask weeks later why a design changed or what a test run showed, your question rarely shares phrasing with the message that settled it.
 
-While building [funes](https://github.com/huggingface/funes), I put together a set of questions over real coding transcripts to measure whether changes to its retrieval actually helped. Until now, that benchmark depended on funes's own index format and turn numbering, so nobody else could use it. [`huggingface/recall-eval`](https://huggingface.co/datasets/huggingface/recall-eval) turns it into a standalone dataset on the Hub: standard [session traces](https://huggingface.co/docs/hub/en/session-traces-format) in Parquet, message-level ground truth, a zero-dependency scorer and a one-command baseline, so any memory tool can be run and scored on the same footing.
+While building [funes](https://github.com/huggingface/funes), we put together a set of questions over real coding transcripts to measure whether changes to its retrieval actually helped. Until now, that benchmark depended on funes's own index format and turn numbering, so nobody else could use it. [`huggingface/recall-eval`](https://huggingface.co/datasets/huggingface/recall-eval) turns it into a standalone dataset on the Hub: standard [session traces](https://huggingface.co/docs/hub/en/session-traces-format) in Parquet, message-level ground truth, a zero-dependency scorer and a one-command baseline, so any memory tool can be run and scored on the same footing.
 
 ## Six sets, three languages
 
@@ -91,7 +91,7 @@ The split between chat and coding transcripts shows up right away. On `sharegpt`
 
 ## Validating recall-eval with funes
 
-[funes](https://github.com/huggingface/funes) is the open-source memory tool I build for coding agents: it indexes transcripts locally into a Lance dataset and gives your agents a `recall` tool that returns verbatim passages with exact provenance. Because `recall-eval`'s questions were written to test funes and funes was tuned against them, its scores on them are not a blind test. To keep the benchmark repository neutral, funes's driver, patches and hits live in a separate dataset, [`dacorvo/funes-recall-eval`](https://huggingface.co/datasets/dacorvo/funes-recall-eval), scored by `recall-eval`'s own `score.py`.
+[funes](https://github.com/huggingface/funes) is the open-source memory tool we built for coding agents: it indexes transcripts locally into a Lance dataset and gives your agents a `recall` tool that returns verbatim passages with exact provenance. Because `recall-eval`'s questions were written to test funes and funes was tuned against them, its scores on them are not a blind test. To keep the benchmark repository neutral, funes's driver, patches and hits live in a separate dataset, [`dacorvo/funes-recall-eval`](https://huggingface.co/datasets/dacorvo/funes-recall-eval), scored by `recall-eval`'s own `score.py`.
 
 <figure class="image text-center">
   <img class="mx-auto" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/recall-eval/funes-vs-baseline.svg" alt="Comparison of BM25, reranked BM25, and funes 1.14.0 across all six sets on found@8, MRR, and median reply size: funes reaches 82 to 92 percent found@8 on the four coding-agent sets and 98 to 99 percent on sharegpt." width="95%">
