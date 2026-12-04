@@ -6097,3 +6097,11 @@
     - benchmark
     - inference
     - open-source
+
+- local: qwen4
+  date: December 4, 2026
+  tags:
+    - qwen4
+    - multimodal
+    - local-ai
+    - moe
