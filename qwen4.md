@@ -11,6 +11,7 @@ authors:
 - user: ngxson
 - user: burtenshaw
 - user: ariG23498
+- user: alvarobartt
 ---
 
 # Welcome Qwen 4: Cutting-edge intelligence on-device
