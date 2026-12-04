@@ -255,7 +255,181 @@ mlx_lm.generate --model mlx-community/Qwen4-35B-A3B-4bit-text \
 
 ### SGLang and vLLM
 
-We recommend going to [SGLang docs](https://docs.sglang.io/cookbook/autoregressive/Qwen/Qwen4-35B-A3B) and [vLLM docs](https://recipes.vllm.ai/Qwen/Qwen4-35B-A3B)  to see how to run the model effectively on their inference engine.
+Qwen4-35B-A3B runs on vLLM and SGLang with their dedicated `qwen4` images. The recipes below serve the BF16 checkpoint on a single NVIDIA H200 141GB, with MTP speculative decoding (2 draft tokens), and with tool calling and reasoning enabled. For more recipes, check the [vLLM docs](https://recipes.vllm.ai/Qwen/Qwen4-35B-A3B) and the [SGLang docs](https://docs.sglang.io/cookbook/autoregressive/Qwen/Qwen4-35B-A3B).
+
+#### vLLM
+
+```sh
+docker run --gpus all --shm-size 16g -p 8000:8000 \
+    -v ~/.cache/huggingface:/root/.cache/huggingface \
+    -e HF_TOKEN \
+    vllm/vllm-openai:qwen4 \
+    --model Qwen/Qwen4-35B-A3B \
+    --trust-remote-code \
+    --max-model-len auto \
+    --kv-cache-dtype nvfp4 \
+    --attention-config.indexer_kv_dtype fp8 \
+    --enable-auto-tool-choice \
+    --tool-call-parser qwen4 \
+    --reasoning-parser qwen4 \
+    --speculative-config '{"method": "mtp", "num_speculative_tokens": 2, "index_share_for_mtp_iteration": true}'
+```
+
+In our benchmarks with this setup, a single request generates \~330 tokens per second (\~90 ms to first token), and the server sustains \~2,660 output tokens per second across 64 concurrent requests.
+
+#### SGLang
+
+```sh
+docker run --gpus all --shm-size 16g -p 30000:30000 \
+    -v ~/.cache/huggingface:/root/.cache/huggingface \
+    -e HF_TOKEN \
+    lmsysorg/sglang:qwen4 \
+    python3 -m sglang.launch_server \
+    --model-path Qwen/Qwen4-35B-A3B \
+    --host 0.0.0.0 \
+    --port 30000 \
+    --trust-remote-code \
+    --qsa-indexer-dtype fp8_e4m3 \
+    --linear-attn-prefill-backend flashinfer \
+    --linear-attn-decode-backend flashinfer \
+    --linear-attn-verify-backend triton \
+    --mamba-ssm-dtype bfloat16 \
+    --tool-call-parser qwen4 \
+    --reasoning-parser qwen4 \
+    --speculative-algorithm NEXTN \
+    --speculative-num-steps 2 \
+    --speculative-eagle-topk 1 \
+    --speculative-num-draft-tokens 3
+```
+
+In our benchmarks with this setup, a single request generates \~260 tokens per second (\~80 ms to first token), and the server sustains \~2,180 output tokens per second across 64 concurrent requests.
+
+Both servers expose an OpenAI-compatible API, so you can send Chat Completions requests with text, image, or video inputs, and adjust the reasoning effort (`xhigh`, `high`, `low`, or `off`) via `chat_template_kwargs` (use port 30000 for SGLang):
+
+```sh
+curl http://localhost:8000/v1/chat/completions \
+    -H "Content-Type: application/json" \
+    -d '{
+        "model": "Qwen/Qwen4-35B-A3B",
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": "What do you see in this image?"},
+                    {"type": "image_url", "image_url": {"url": "https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/transformers/rabbit.png"}}
+                ]
+            }
+        ],
+        "max_tokens": 1024,
+        "chat_template_kwargs": {"reasoning_effort": "low"}
+    }'
+```
+
+## Cloud Deployments
+
+### Google Cloud
+
+You can deploy Qwen4-35B-A3B on [Gemini Enterprise Agent Platform](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/open-models/vllm/use-vllm) (formerly Vertex AI) on Google Cloud with the [Hugging Face vLLM container for Google Cloud](https://github.com/huggingface/gcloud-containers), using the Python SDK (`google-cloud-aiplatform`). The container maps the Agent Platform port and routes automatically, and sets the tensor parallel size to the number of GPUs on the instance.
+
+The recipe below serves `Qwen/Qwen4-35B-A3B` on an `a3-highgpu-2g` instance (2 x NVIDIA H100 80GB), with an FP8 indexer cache, and with tool calling and reasoning enabled. As the BF16 weights (\~114 GB) don't fit on the boot disk of the instance, the recipe sets a shared memory size large enough for the container to download the weights to `/dev/shm` instead.
+
+```shell
+pip install google-cloud-aiplatform openai --upgrade
+```
+
+```python
+import os
+
+from google.cloud import aiplatform
+
+aiplatform.init(project=os.getenv("PROJECT_ID"), location="us-central1")
+
+model = aiplatform.Model.upload(
+    display_name="qwen4-35b-a3b",
+    serving_container_image_uri="us-docker.pkg.dev/huggingface-public/containers/vllm:qwen4",
+    serving_container_args=[
+        "--model=Qwen/Qwen4-35B-A3B",
+        "--served-model-name=Qwen/Qwen4-35B-A3B",
+        "--trust-remote-code",
+        "--max-model-len=auto",
+        "--kv-cache-dtype=nvfp4",
+        "--attention-config.indexer_kv_dtype=fp8",
+        "--enable-auto-tool-choice",
+        "--tool-call-parser=qwen4",
+        "--reasoning-parser=qwen4",
+    ],
+    serving_container_invoke_route_prefix="/*",
+    serving_container_shared_memory_size_mb=192 * 1024,
+    serving_container_deployment_timeout=3600,
+)
+
+endpoint = aiplatform.Endpoint.create(display_name="qwen4-35b-a3b", dedicated_endpoint_enabled=True)
+
+model.deploy(
+    endpoint=endpoint,
+    machine_type="a3-highgpu-2g",
+    accelerator_type="NVIDIA_H100_80GB",
+    accelerator_count=2,
+    deploy_request_timeout=3600,
+)
+```
+
+To deploy with SGLang instead, use the [Hugging Face SGLang container for Google Cloud](https://github.com/huggingface/gcloud-containers) and its arguments:
+
+```python
+model = aiplatform.Model.upload(
+    display_name="qwen4-35b-a3b",
+    serving_container_image_uri="us-docker.pkg.dev/huggingface-public/containers/sglang:qwen4",
+    serving_container_args=[
+        "--model-path=Qwen/Qwen4-35B-A3B",
+        "--served-model-name=Qwen/Qwen4-35B-A3B",
+        "--trust-remote-code",
+        "--qsa-indexer-dtype=fp8_e4m3",
+        "--linear-attn-prefill-backend=flashinfer",
+        "--linear-attn-decode-backend=flashinfer",
+        "--mamba-ssm-dtype=bfloat16",
+        "--tool-call-parser=qwen4",
+        "--reasoning-parser=qwen4",
+    ],
+    serving_container_invoke_route_prefix="/*",
+    serving_container_shared_memory_size_mb=192 * 1024,
+    serving_container_deployment_timeout=3600,
+)
+```
+
+Once deployed, you can send OpenAI-compatible requests to the dedicated endpoint with the OpenAI client:
+
+```python
+import google.auth
+from google.auth.transport.requests import Request
+from openai import OpenAI
+
+credentials, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
+credentials.refresh(Request())
+
+client = OpenAI(
+    base_url=f"https://{endpoint.dedicated_endpoint_dns}/v1/{endpoint.resource_name}/invoke/v1",
+    api_key=credentials.token,
+)
+
+response = client.chat.completions.create(
+    model="Qwen/Qwen4-35B-A3B",
+    messages=[
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": "What do you see in this image?"},
+                {"type": "image_url", "image_url": {"url": "https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/transformers/rabbit.png"}},
+            ],
+        }
+    ],
+    max_tokens=1024,
+    extra_body={"chat_template_kwargs": {"reasoning_effort": "low"}},
+)
+print(response.choices[0].message.content)
+```
+
+When you're done, remember to undeploy and delete the resources with `endpoint.delete(force=True)` and `model.delete()`, to stop paying for the instance.
 
 ## **Reinforcement Learning of Qwen 4 for cyber defense with TRL**
 
