@@ -470,7 +470,7 @@ print(response.choices[0].message.content)
 
 When you're done, delete the resources with `endpoint.delete(force=True)` and `model.delete()` to stop paying for the instance.
 
-### Inference Endpoints Catalog
+### Inference Endpoints
 
 Both Qwen4-35B-A3B and Qwen4-35B-A3B-FP8 are available in the [Inference Endpoints Catalog](https://endpoints.huggingface.co/catalog), so you can deploy either with a tested vLLM recipe on 1 x NVIDIA H200 141GB with the `hf` CLI:
 
