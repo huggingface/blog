@@ -25,8 +25,8 @@ We collaborated with the Qwen Team to ship day-0 support across transformers, ll
 
 * **Architecture:** Multimodal MoE with 256 routed experts, ~35B parameters with ~3.8B active, plus ~20.5B per-layer n-gram embeddings.
 * **Modalities & Context:** Native text, image, and video inputs → text output, with a 1M token native context window.  
-* **Checkpoints:** BF16, FP8, GGUF quantized versions  
-* **Inference:** Built-in Multi-Token Prediction (MTP) drafter, `reasoning_effort` ("xhigh", "high", "low", "off").  
+* **Checkpoints:** BF16, FP8, OMLX, GGUF quantized versions  
+* **Inference:** Multi-Token Prediction (MTP) drafter for GGUF and OMLX, adjustable reasoning_effort levels ("xhigh", "high", "low", "off").  
 * **Day-0 Ecosystem support:** transformers, llama.cpp / Llama App, vLLM, SGLang, TRL, Inference Providers, and Inference Endpoints.
 
 ## What is new with Qwen4?
