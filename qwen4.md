@@ -412,6 +412,7 @@ aws ecr create-pull-through-cache-rule \
     --ecr-repository-prefix ecr-public \
     --upstream-registry-url public.ecr.aws \
     --region us-east-1
+
 aws ecr batch-get-image \
     --repository-name ecr-public/huggingface/huggingface/hubcap \
     --image-ids imageTag=vllm-qwen4 \
