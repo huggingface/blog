@@ -407,6 +407,35 @@ print(response.choices[0].message.content)
 
 When you're done, delete the resources with `endpoint.delete(force=True)` and `model.delete()` to stop paying for the instance.
 
+### Hugging Face Inference Endpoints
+
+Qwen4-35B-A3B is also available in the [Inference Endpoints catalog](https://endpoints.huggingface.co/catalog), so you can deploy it with a tested vLLM recipe on 1 x NVIDIA H200 141GB with the `hf` CLI:
+
+```shell
+pip install huggingface_hub openai --upgrade
+hf endpoints catalog deploy --repo Qwen/Qwen4-35B-A3B --name qwen4-35b-a3b
+```
+
+Run `hf endpoints catalog ls` to list the other recipes, such as 2 x NVIDIA H200 141GB or the FP8 checkpoint, and deploy one with `--recipe` instead. Once the endpoint is running, send OpenAI-compatible requests to it:
+
+```python
+from huggingface_hub import get_inference_endpoint, get_token
+from openai import OpenAI
+
+endpoint = get_inference_endpoint("qwen4-35b-a3b").wait()
+client = OpenAI(base_url=f"{endpoint.url}/v1", api_key=get_token())
+
+response = client.chat.completions.create(
+    model="Qwen/Qwen4-35B-A3B",
+    messages=[{"role": "user", "content": "Explain sparse attention like I am 5"}],
+    max_tokens=1024,
+    extra_body={"chat_template_kwargs": {"reasoning_effort": "low"}},
+)
+print(response.choices[0].message.content)
+```
+
+When you're done, delete the endpoint with `hf endpoints delete qwen4-35b-a3b`.
+
 ## **Reinforcement Learning of Qwen 4 for cyber defense with TRL**
 
 Use the [Qwen4 harness-adapter recipe](https://huggingface.co/spaces/trl-lib/trl-recipes-qwen4#/harness-adapters/Qwen4-35B-A3B) to train a model that triages security alerts and cites the evidence behind each decision.
