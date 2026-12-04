@@ -27,7 +27,7 @@ Our earlier work ([multi-harness RL](https://huggingface.co/spaces/FineEnvs/mult
 ## TL;DR
 
 - We trained one LoRA adapter for Qwen3.8-27B per agent harness (pi, Hermes Agent, OpenCode), with RL inside the harness itself.
-- Datasets, training and agent rollouts all happen on the Hub in Jobs using TRL's `AsyncGRPOTrainer`, OpenEnv and harbor.
+- Datasets, training and agent rollouts all happen on the Hub in [Jobs](https://huggingface.co/docs/hub/jobs) using TRL's `AsyncGRPOTrainer`, OpenEnv and harbor.
 - Each harness adapter beats the base model under its own harness on both benchmarks, for both performance and efficiency.
 - The three LoRAs are also merged into a single super adapter that runs unchanged under pi, Hermes Agent and OpenCode.
 - All artifacts (adapters, GGUFs, RL tasks, safeagents plugin) can be browsed through this [Hugging Face collection](https://huggingface.co/collections/harness-hub/qwen38-27b-harness-adapters).
@@ -83,7 +83,7 @@ A metadata screen runs first. It keeps tasks from training splits with permissiv
 - No canary scores more than doing nothing (`semantic.canary_floor`).
 - A replay of the reference gives the same reward (`runtime.episode_determinism`).
 
-Each trial ran as its own Hugging Face Job, which let us validate dozens of tasks at once. `openenv validate` offers the same option for any Harbor task:
+Each trial ran as its own [Hugging Face Job](https://huggingface.co/docs/hub/jobs), which let us validate dozens of tasks at once. `openenv validate` offers the same option for any Harbor task:
 
 ```bash
 openenv validate path/to/task --sandbox hf-sandbox
