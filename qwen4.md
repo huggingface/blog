@@ -403,9 +403,9 @@ We asked Qwen4-35B-A3B to generate a scenery of a cinematic flight over mountain
 
 ## Cloud Deployments
 
-### AWS SageMaker AI (coming soon)
+### AWS SageMaker AI
 
-Qwen4-35B-A3B will soon be deployable on Amazon SageMaker AI with the Hugging Face vLLM container for SageMaker (`public.ecr.aws/huggingface/huggingface/hubcap:vllm-qwen4`), which reads the vLLM arguments from `SM_VLLM_*` environment variables. As SageMaker AI pulls images from a private Amazon ECR repository, copy the image to your account first:
+Qwen4-35B-A3B can be deployed on Amazon SageMaker AI with the Hugging Face vLLM container for SageMaker (`public.ecr.aws/huggingface/huggingface/hubcap:vllm-qwen4`), which reads the vLLM arguments from `SM_VLLM_*` environment variables. As SageMaker AI pulls images from a private Amazon ECR repository, copy the image to your account first:
 
 ```shell
 export REGISTRY=$(aws sts get-caller-identity --query Account --output text).dkr.ecr.us-east-1.amazonaws.com
