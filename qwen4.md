@@ -326,6 +326,81 @@ curl http://localhost:8000/v1/chat/completions \
     }'
 ```
 
+## **Reinforcement Learning of Qwen 4 for cyber defense with TRL**
+
+Use the [Qwen4 harness-adapter recipe](https://huggingface.co/spaces/trl-lib/trl-recipes-qwen4#/harness-adapters/Qwen4-35B-A3B) to train a model that triages security alerts and cites the evidence behind each decision.
+
+### The pipeline
+
+We will use [`AsyncGRPOTrainer`](https://huggingface.co/docs/trl/en/async_grpo_trainer) in TRL to train Qwen4-35B-A3B to label vulnerabilities and cite evidence from the code base.
+
+!["Alert triage training loop in which Qwen4 with LoRA samples replies, a verifier checks labels and evidence, and GRPO updates the adapter.](https://huggingface.co/buckets/huggingface-projects/qwen-release-assets/resolve/qwen4-alert-triage-training-pipeline.png)
+
+
+First, we **send a case to Qwen4**. Give it a sanitized alert and its evidence records. For example, in a case with repeated sign-in failures and incomplete device data, the analyst’s expected reply might be to escalate and cite events like “A17”.
+
+Next, we **sample and score replies**. vLLM samples several replies for the same alert. Each reply earns a reward of 1 when its triage label and citations match the analyst’s criteria, and 0 otherwise.
+
+Then **we update the adapter.** TRL’s asynchronous GRPO trainer uses the relative rewards within each group of replies to update the LoRA adapter.
+
+Finally, we **evaluate held-out incidents.** Give the base model and saved adapters the same cases and decoding settings. Compare triage label accuracy, citation accuracy, and missed escalations.
+
+### Run the pipeline on Hugging Face Jobs
+
+Use a two-GPU Job and a CUDA image with the trainer, vLLM, and the triage verifier. The bucket has a script that runs vLLM on one GPU and training on the other.
+
+Sign in with hf auth login, then replace `<your-org>` with the namespace of your writable triage-runs bucket. Jobs mounts the model and triage dataset as inputs and the bucket for rewards and checkpoints.
+
+```sh
+hf jobs run --name qwen4-alert-triage \
+  --flavor h200x2 --timeout 3h \
+  --secrets HF_TOKEN \
+  --volume hf://Qwen/qwen4-35b-a3b:/model \
+  --volume hf://datasets/burtenshaw/alert-triage:/triage \
+  --volume 'hf://buckets/<your-org>/triage-runs:/outputs' \
+  ghcr.io/openenv/qwen4-triage:latest \
+  /opt/qwen4/train-triage /model /triage /outputs
+```
+
+Use hf jobs logs `JOB_ID` to follow training and retrieve the saved checkpoints from the bucket.
+
+### Training reward and cyber evaluation
+
+Each point shows the mean reward of the training rollouts scored at that logging step. The verifier rewards successful outcomes and adds a small bonus for using fewer tool calls. Use the held-out CyberDefense Bench results to help choose which checkpoint to keep.
+
+!["Qwen4-35B-A3B Pi v3 mean rollout reward by optimizer update, with a slightly rising trend through update 122."](https://huggingface.co/buckets/huggingface-projects/qwen-release-assets/resolve/qwen4-pi-v3-rollout-reward.png)
+
+On the same 12 held-out CyberDefense Bench tasks, the base model passed **4/12**, the update-50 adapter passed **6/12**, and the update-100 adapter passed **3/12**. The earlier checkpoint performed best on this sample, even as the overall training reward trended upward.
+
+If you train your own adapter, share it on the hub!
+
+## Demos
+
+We used Qwen4-35B-A3B with the Pi coding agent and paired it with some skills to see what it can do zero-shot.
+
+All the html files and videos can be found [here](https://huggingface.co/buckets/huggingface-projects/qwen-release-assets).
+
+**Animation videos**
+
+We asked Qwen to make an introduction video to [a speculative decoding benchmarking tool](https://github.com/merveenoyan/specbench/blob/main/README.md) we developed. It picked up frontend design skills from Google and web animation skills from Vercel and built an introductory video you can find below.
+
+<video controls playsinline preload="metadata" src="https://huggingface.co/buckets/huggingface-projects/qwen-release-assets/resolve/specbench-vid.mp4"></video>
+
+
+**Slide Deck**
+
+We asked Qwen4-35B-A3B make a presentation with just this prompt “make an educational slide deck on how llama app and llama.cpp relates to each other, [here's the docs](https://llama.app/docs/introduction)  use the similar branding on the website for the slide deck”
+
+Qwen picked up the frontend-slides skill and asked us follow-up questions about density and audience, we asked it to build a slide deck for developers with high information density and it built the below slide deck.
+
+<video controls playsinline preload="metadata" src="https://huggingface.co/buckets/huggingface-projects/qwen-release-assets/resolve/llama-cpp-app.mp4"></video>
+
+**Real-time scene generation**
+
+We asked Qwen4-35B-A3B to generate a scenery of a cinematic flight over mountains and clouds with no skills. You can find the prompt in the traces.
+
+<video controls playsinline preload="metadata" src="https://huggingface.co/buckets/huggingface-projects/qwen-release-assets/resolve/flight.mp4"></video>
+
 ## Cloud Deployments
 
 ### AWS SageMaker AI (coming soon)
@@ -515,81 +590,6 @@ dell-ai models deploy --model-id Qwen/Qwen4-35B-A3B \
     --platform-id xe9680-nvidia-h200 \
     --gpus 1
 ```
-
-## **Reinforcement Learning of Qwen 4 for cyber defense with TRL**
-
-Use the [Qwen4 harness-adapter recipe](https://huggingface.co/spaces/trl-lib/trl-recipes-qwen4#/harness-adapters/Qwen4-35B-A3B) to train a model that triages security alerts and cites the evidence behind each decision.
-
-### The pipeline
-
-We will use [`AsyncGRPOTrainer`](https://huggingface.co/docs/trl/en/async_grpo_trainer) in TRL to train Qwen4-35B-A3B to label vulnerabilities and cite evidence from the code base.
-
-!["Alert triage training loop in which Qwen4 with LoRA samples replies, a verifier checks labels and evidence, and GRPO updates the adapter.](https://huggingface.co/buckets/huggingface-projects/qwen-release-assets/resolve/qwen4-alert-triage-training-pipeline.png)
-
-
-First, we **send a case to Qwen4**. Give it a sanitized alert and its evidence records. For example, in a case with repeated sign-in failures and incomplete device data, the analyst’s expected reply might be to escalate and cite events like “A17”.
-
-Next, we **sample and score replies**. vLLM samples several replies for the same alert. Each reply earns a reward of 1 when its triage label and citations match the analyst’s criteria, and 0 otherwise.
-
-Then **we update the adapter.** TRL’s asynchronous GRPO trainer uses the relative rewards within each group of replies to update the LoRA adapter.
-
-Finally, we **evaluate held-out incidents.** Give the base model and saved adapters the same cases and decoding settings. Compare triage label accuracy, citation accuracy, and missed escalations.
-
-### Run the pipeline on Hugging Face Jobs
-
-Use a two-GPU Job and a CUDA image with the trainer, vLLM, and the triage verifier. The bucket has a script that runs vLLM on one GPU and training on the other.
-
-Sign in with hf auth login, then replace `<your-org>` with the namespace of your writable triage-runs bucket. Jobs mounts the model and triage dataset as inputs and the bucket for rewards and checkpoints.
-
-```sh
-hf jobs run --name qwen4-alert-triage \
-  --flavor h200x2 --timeout 3h \
-  --secrets HF_TOKEN \
-  --volume hf://Qwen/qwen4-35b-a3b:/model \
-  --volume hf://datasets/burtenshaw/alert-triage:/triage \
-  --volume 'hf://buckets/<your-org>/triage-runs:/outputs' \
-  ghcr.io/openenv/qwen4-triage:latest \
-  /opt/qwen4/train-triage /model /triage /outputs
-```
-
-Use hf jobs logs `JOB_ID` to follow training and retrieve the saved checkpoints from the bucket.
-
-### Training reward and cyber evaluation
-
-Each point shows the mean reward of the training rollouts scored at that logging step. The verifier rewards successful outcomes and adds a small bonus for using fewer tool calls. Use the held-out CyberDefense Bench results to help choose which checkpoint to keep.
-
-!["Qwen4-35B-A3B Pi v3 mean rollout reward by optimizer update, with a slightly rising trend through update 122."](https://huggingface.co/buckets/huggingface-projects/qwen-release-assets/resolve/qwen4-pi-v3-rollout-reward.png)
-
-On the same 12 held-out CyberDefense Bench tasks, the base model passed **4/12**, the update-50 adapter passed **6/12**, and the update-100 adapter passed **3/12**. The earlier checkpoint performed best on this sample, even as the overall training reward trended upward.
-
-If you train your own adapter, share it on the hub!
-
-## Demos
-
-We used Qwen4-35B-A3B with the Pi coding agent and paired it with some skills to see what it can do zero-shot.
-
-All the html files and videos can be found [here](https://huggingface.co/buckets/huggingface-projects/qwen-release-assets).
-
-**Animation videos**
-
-We asked Qwen to make an introduction video to [a speculative decoding benchmarking tool](https://github.com/merveenoyan/specbench/blob/main/README.md) we developed. It picked up frontend design skills from Google and web animation skills from Vercel and built an introductory video you can find below.
-
-<video controls playsinline preload="metadata" src="https://huggingface.co/buckets/huggingface-projects/qwen-release-assets/resolve/specbench-vid.mp4"></video>
-
-
-**Slide Deck**
-
-We asked Qwen4-35B-A3B make a presentation with just this prompt “make an educational slide deck on how llama app and llama.cpp relates to each other, [here's the docs](https://llama.app/docs/introduction)  use the similar branding on the website for the slide deck”
-
-Qwen picked up the frontend-slides skill and asked us follow-up questions about density and audience, we asked it to build a slide deck for developers with high information density and it built the below slide deck.
-
-<video controls playsinline preload="metadata" src="https://huggingface.co/buckets/huggingface-projects/qwen-release-assets/resolve/llama-cpp-app.mp4"></video>
-
-**Real-time scene generation**
-
-We asked Qwen4-35B-A3B to generate a scenery of a cinematic flight over mountains and clouds with no skills. You can find the prompt in the traces.
-
-<video controls playsinline preload="metadata" src="https://huggingface.co/buckets/huggingface-projects/qwen-release-assets/resolve/flight.mp4"></video>
 
 ## **Wrapping Up**
 
