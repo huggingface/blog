@@ -329,7 +329,7 @@ curl http://localhost:8000/v1/chat/completions \
 
 ### Google Cloud
 
-You can deploy Qwen4-35B-A3B on [Gemini Enterprise Agent Platform](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/open-models/vllm/use-vllm) (formerly Vertex AI) with the [Hugging Face vLLM container for Google Cloud](https://github.com/huggingface/gcloud-containers). The recipe below runs the same vLLM setup as above on an `a3-highgpu-2g` instance (2 x NVIDIA H100 80GB), with tensor parallelism across both GPUs.
+You can deploy Qwen4-35B-A3B on [Gemini Enterprise Agent Platform](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/open-models/vllm/use-vllm) (formerly Vertex AI) with the [Hugging Face vLLM container for Google Cloud](https://github.com/huggingface/gcloud-containers). The recipe below runs the vLLM setup above on an `a3-highgpu-2g` instance (2 x NVIDIA H100 80GB).
 
 ```shell
 pip install google-cloud-aiplatform openai --upgrade
@@ -347,7 +347,6 @@ model = aiplatform.Model.upload(
     serving_container_image_uri="us-docker.pkg.dev/huggingface-public/containers/vllm:qwen4",
     serving_container_args=[
         "--model=Qwen/Qwen4-35B-A3B",
-        "--served-model-name=Qwen/Qwen4-35B-A3B",
         "--trust-remote-code",
         "--max-model-len=auto",
         "--kv-cache-dtype=nvfp4",
@@ -406,7 +405,7 @@ response = client.chat.completions.create(
 print(response.choices[0].message.content)
 ```
 
-When you're done, remember to undeploy and delete the resources with `endpoint.delete(force=True)` and `model.delete()`, to stop paying for the instance.
+When you're done, delete the resources with `endpoint.delete(force=True)` and `model.delete()` to stop paying for the instance.
 
 ## **Reinforcement Learning of Qwen 4 for cyber defense with TRL**
 
