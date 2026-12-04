@@ -329,7 +329,7 @@ curl http://localhost:8000/v1/chat/completions \
 
 ### Google Cloud
 
-You can deploy Qwen4-35B-A3B on [Gemini Enterprise Agent Platform](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/open-models/vllm/use-vllm) (formerly Vertex AI) with the [Hugging Face vLLM container for Google Cloud](https://github.com/huggingface/gcloud-containers). The recipe below runs the same vLLM setup as above on an `a3-ultragpu-8g` instance (8 x NVIDIA H200 141GB), with one replica per GPU via data parallelism.
+You can deploy Qwen4-35B-A3B on [Gemini Enterprise Agent Platform](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/open-models/vllm/use-vllm) (formerly Vertex AI) with the [Hugging Face vLLM container for Google Cloud](https://github.com/huggingface/gcloud-containers). The recipe below runs the same vLLM setup as above on an `a3-highgpu-2g` instance (2 x NVIDIA H100 80GB), with tensor parallelism across both GPUs.
 
 ```shell
 pip install google-cloud-aiplatform openai --upgrade
@@ -356,7 +356,7 @@ model = aiplatform.Model.upload(
         "--tool-call-parser=qwen4",
         "--reasoning-parser=qwen4",
         '--speculative-config={"method": "mtp", "num_speculative_tokens": 2, "index_share_for_mtp_iteration": true}',
-        "--data-parallel-size=8",
+        "--tensor-parallel-size=2",
     ],
     serving_container_invoke_route_prefix="/*",
     serving_container_shared_memory_size_mb=192 * 1024,  # weights are downloaded to /dev/shm
@@ -367,9 +367,9 @@ endpoint = aiplatform.Endpoint.create(display_name="qwen4-35b-a3b", dedicated_en
 
 model.deploy(
     endpoint=endpoint,
-    machine_type="a3-ultragpu-8g",
-    accelerator_type="NVIDIA_H200_141GB",
-    accelerator_count=8,
+    machine_type="a3-highgpu-2g",
+    accelerator_type="NVIDIA_H100_80GB",
+    accelerator_count=2,
     deploy_request_timeout=3600,
 )
 ```
