@@ -317,7 +317,6 @@ We asked Qwen to make an introduction video to [a speculative decoding benchmark
 
 <video controls playsinline preload="metadata" src="https://huggingface.co/buckets/huggingface-projects/qwen-release-assets/resolve/specbench-vid.mp4"></video>
 
-<video controls playsinline preload="metadata" src="https://huggingface.co/buckets/huggingface-projects/qwen-release-assets/resolve/animation.mp4"></video>
 
 **Slide Deck**
 
