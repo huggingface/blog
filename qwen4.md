@@ -407,16 +407,16 @@ print(response.choices[0].message.content)
 
 When you're done, delete the resources with `endpoint.delete(force=True)` and `model.delete()` to stop paying for the instance.
 
-### Hugging Face Inference Endpoints
+### Inference Endpoints Catalog
 
-Qwen4-35B-A3B is also available in the [Inference Endpoints catalog](https://endpoints.huggingface.co/catalog), so you can deploy it with a tested vLLM recipe on 1 x NVIDIA H200 141GB with the `hf` CLI:
+Both Qwen4-35B-A3B and Qwen4-35B-A3B-FP8 are available in the [Inference Endpoints Catalog](https://endpoints.huggingface.co/catalog), so you can deploy either with a tested vLLM recipe on 1 x NVIDIA H200 141GB with the `hf` CLI:
 
 ```shell
 pip install huggingface_hub openai --upgrade
 hf endpoints catalog deploy --repo Qwen/Qwen4-35B-A3B --name qwen4-35b-a3b
 ```
 
-Run `hf endpoints catalog ls` to list the other recipes, such as 2 x NVIDIA H200 141GB or the FP8 checkpoint, and deploy one with `--recipe` instead. Once the endpoint is running, send OpenAI-compatible requests to it:
+To deploy the FP8 checkpoint instead, use `--repo Qwen/Qwen4-35B-A3B-FP8`. Run `hf endpoints catalog ls` to list the other recipes, such as 2 x NVIDIA H200 141GB, and deploy one with `--recipe`. Once the endpoint is running, send OpenAI-compatible requests to it:
 
 ```python
 from huggingface_hub import get_inference_endpoint, get_token
