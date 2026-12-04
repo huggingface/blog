@@ -405,16 +405,20 @@ We asked Qwen4-35B-A3B to generate a scenery of a cinematic flight over mountain
 
 ### AWS SageMaker AI
 
-Qwen4-35B-A3B can be deployed on Amazon SageMaker AI with the Hugging Face vLLM container for SageMaker (`public.ecr.aws/huggingface/huggingface/hubcap:vllm-qwen4`), which reads the vLLM arguments from `SM_VLLM_*` environment variables. As SageMaker AI pulls images from a private Amazon ECR repository, copy the image to your account first:
+Qwen4-35B-A3B can be deployed on Amazon SageMaker AI with the Hugging Face vLLM container for SageMaker (`public.ecr.aws/huggingface/huggingface/hubcap:vllm-qwen4`), which reads the vLLM arguments from `SM_VLLM_*` environment variables. As SageMaker AI only pulls images from a private Amazon ECR repository, create a pull through cache rule for Amazon ECR Public (once per region), and cache the image in your account:
 
 ```shell
-export REGISTRY=$(aws sts get-caller-identity --query Account --output text).dkr.ecr.us-east-1.amazonaws.com
-aws ecr create-repository --repository-name hubcap --region us-east-1
-aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin $REGISTRY
-docker pull public.ecr.aws/huggingface/huggingface/hubcap:vllm-qwen4
-docker tag public.ecr.aws/huggingface/huggingface/hubcap:vllm-qwen4 $REGISTRY/hubcap:vllm-qwen4
-docker push $REGISTRY/hubcap:vllm-qwen4
+aws ecr create-pull-through-cache-rule \
+    --ecr-repository-prefix ecr-public \
+    --upstream-registry-url public.ecr.aws \
+    --region us-east-1
+aws ecr batch-get-image \
+    --repository-name ecr-public/huggingface/huggingface/hubcap \
+    --image-ids imageTag=vllm-qwen4 \
+    --region us-east-1
 ```
+
+Caching the image takes a few minutes, and requires permissions to create Amazon ECR repositories and pull through cache rules.
 
 The recipe below serves the FP8 checkpoint on an `ml.p5.4xlarge` instance (1 x NVIDIA H100 80GB), with LMCache disabled as the hybrid attention layers of Qwen4-35B-A3B aren't supported by it:
 
@@ -428,12 +432,13 @@ region = "us-east-1"
 name = "qwen4-35b-a3b"
 
 sagemaker = boto3.client("sagemaker", region_name=region)
+account_id = boto3.client("sts").get_caller_identity()["Account"]
 
 sagemaker.create_model(
     ModelName=name,
     ExecutionRoleArn=os.getenv("SAGEMAKER_ROLE_ARN"),
     PrimaryContainer={
-        "Image": f"{os.getenv('REGISTRY')}/hubcap:vllm-qwen4",
+        "Image": f"{account_id}.dkr.ecr.{region}.amazonaws.com/ecr-public/huggingface/huggingface/hubcap:vllm-qwen4",
         "Environment": {
             "HF_ENABLE_LMCACHE": "0",
             "SM_VLLM_MODEL": "Qwen/Qwen4-35B-A3B-FP8",
