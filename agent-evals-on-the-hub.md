@@ -29,9 +29,9 @@ Every piece of the run lives on the Hub. The benchmark's tasks are a [gated data
 
 We evaluated all six models with [Terminus-2](https://github.com/harbor-framework/terminal-bench-1/tree/main/terminal_bench/agents/terminus_2), a minimal agent harness created the by Harbor authors. We also ran GLM-5.3-Flash and the two Inkling models with OpenAI's [Codex](https://github.com/openai/Codex), a more sophisticated harness. Connecting them to the Hub took three thin infrastructure adapters. These are explained in detail below.
 
-A full run costs between about $7 and $220. PLE has 29 tasks and the agent gets 3 attempts (trials) at each; for GLM-5.3-Flash that came to $47–60 per harness, almost all of it inference, and sandboxes add about two dollars. Bigger models and longer Codex sessions cost more, as the [cost section](#what-it-cost) shows.
+A full run costs between about $7 and $200. PLE has 29 tasks and the agent gets 3 attempts (trials) at each; for GLM-5.3-Flash that came to about $45–60 per harness, almost all of it inference, and sandboxes add about two dollars. Bigger models and longer Codex sessions cost more, as the [cost section](#what-it-cost) shows.
 
-The harness matters as much as the model. On the same tasks, with the same model and the same judge, GLM-5.3-Flash scores 0.273 with terminus-2 and 0.152 with Codex, while both Inkling models do better with Codex. The two harnesses don't run under the same conditions, though: terminus-2 has no image input and we capped it at 150 turns, while Codex sees images and has no turn cap. Across the six models, Hy4 scores highest, at 0.349 with terminus-2. The [Harness Leaderboard](https://huggingface.co/spaces/joelniklaus/harness-leaderboard) compares more agent harnesses on the same benchmarks.
+The harness matters as much as the model. On the same tasks, with the same model and the same judge, GLM-5.3-Flash scores 0.273 with terminus-2 and 0.216 with Codex, while both Inkling models do better with Codex. Codex also needs the model's reasoning passed back between turns: without it, the three Codex scores were 0.02 to 0.06 lower. The two harnesses don't run under the same conditions, though: terminus-2 has no image input and we capped it at 150 turns, while Codex sees images and has no turn cap. Across the six models, Hy4 scores highest, at 0.349 with terminus-2. The [Harness Leaderboard](https://huggingface.co/spaces/joelniklaus/harness-leaderboard) compares more agent harnesses on the same benchmarks.
 
 ## Why run evaluations on the Hub
 
@@ -105,6 +105,8 @@ The model adapter is a ~350-line relay, using only the Python standard library, 
 
 The token stays out of the agent's reach. The relay reads it from a file that it then deletes, marks itself non-dumpable, and lives outside the agent's Landlock domain, so even root in the sandbox gets `EACCES` on its memory and environment. The agent gets a dummy key, and its only route out is the relay's port, which forwards only `/v1/*` to the router and pins the model id.
 
+It also keeps the model's reasoning across turns, as the Responses API does: the reasoning a model streams back is returned to Codex as a reasoning item, and the relay attaches the items Codex resends to the next assistant message as `reasoning_content`, the field the providers' chat templates read. Our first Codex runs dropped it, which cost up to 0.06 (see below). While a model is still reasoning, the relay also sends keep-alive events, so Codex doesn't give up on a stream that seems idle.
+
 Last, it adapts to what Codex expects. Codex groups MCP servers and its sub-agent tools into `namespace` tools, which the Chat Completions API doesn't have, so the relay flattens them and maps the calls back. We also register the relay as a custom provider, so Codex compacts long contexts locally instead of asking for server-side compaction, which only OpenAI offers.
 
 Codex itself (the leaderboard's version, 0.162.1) is installed while the sandbox still has network, before confinement, in a private Node.js so the world's own apps keep theirs.
@@ -117,30 +119,32 @@ Each score is a mean over the 29 dev tasks of each task's mean reward over 3 att
 | Model | Provider | Harness | All 29 tasks | 12 world tasks | 17 other tasks |
 |---|---|---|---|---|---|
 | [Hy4](https://huggingface.co/tencent/Hy4) | deepinfra | terminus-2 | 0.349 | 0.360 | 0.341 |
-| [Inkling-2-Small](https://huggingface.co/thinkingmachines/Inkling-2-Small) | primeintellect | Codex | 0.278 | 0.291 | 0.269 |
-| | | terminus-2 | 0.231 | 0.292 | 0.188 |
+| [Inkling-2-Small](https://huggingface.co/thinkingmachines/Inkling-2-Small) | primeintellect | Codex | 0.335 | 0.328 | 0.340 |
+| | primeintellect | terminus-2 | 0.231 | 0.292 | 0.188 |
 | [GLM-5.3-Flash](https://huggingface.co/zai-org/GLM-5.3-Flash) | fireworks-ai | terminus-2 | 0.273 | 0.333 | 0.230 |
-| | | Codex | 0.152 | 0.214 | 0.108 |
+| | together | Codex | 0.216 | 0.241 | 0.199 |
 | [GLM-5.3](https://huggingface.co/zai-org/GLM-5.3) | deepinfra | terminus-2 | 0.266 | 0.294 | 0.245 |
-| [Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) | primeintellect | Codex | 0.212 | 0.294 | 0.154 |
-| | | terminus-2 | 0.157 | 0.285 | 0.067 |
+| [Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) | deepinfra | Codex | 0.236 | 0.296 | 0.193 |
+| | primeintellect | terminus-2 | 0.157 | 0.285 | 0.067 |
 | [Hy4-flash](https://huggingface.co/tencent/Hy4-flash) | deepinfra | terminus-2 | 0.172 | 0.234 | 0.128 |
 
-terminus-2 ran with a 150-turn cap and without image input, so it can't look at the drawings and floor plans that some tasks depend on; Codex is version 0.162.1 with reasoning effort `high` and the 6-hour task limit. GLM-5.3-Flash ran on dataset revision `e0c21fa`, before the dataset was re-published; the other models ran on `9ca4de8`. The two tasks that differ between the revisions scored 0 for every model and harness. The aggregate results of every run are public in [OpenEvals/ple-harbor-results](https://huggingface.co/datasets/OpenEvals/ple-harbor-results), and they're shown on the PLE leaderboard as community results from open pull requests on the model repos; the traces stay private because they contain task data.
+terminus-2 ran with a 150-turn cap and without image input, so it can't look at the drawings and floor plans that some tasks depend on; Codex is version 0.162.1 with reasoning effort `high`, the model's reasoning passed back between turns, and the 6-hour task limit. GLM-5.3-Flash with terminus-2 ran on dataset revision `e0c21fa`, before the dataset was re-published; every other run used `9ca4de8`. The two tasks that differ between the revisions (`data-hall-mep-routing` and `data-hall-mep-routing-offset`) scored 0 in every run except GLM-5.3-Flash with Codex, which got 0.14 on the second. The aggregate results of every run are public in [OpenEvals/ple-harbor-results](https://huggingface.co/datasets/OpenEvals/ple-harbor-results), and they're shown on the PLE leaderboard as community results from open pull requests on the model repos; the traces stay private because they contain task data.
 
-<img class="block dark:hidden" src="https://huggingface.co/buckets/OpenEvals/hub-agent-evals-blog-figures/resolve/ple-models-by-harness-hf-light.png" alt="Mean reward of six open models on PLE with terminus-2 and Codex, overall and for the 12 world tasks and 17 other tasks. Hy4 scores 0.349 with terminus-2. Codex beats terminus-2 for Inkling-2-Small and Inkling-2-Mini, terminus-2 beats Codex for GLM-5.3-Flash." width="100%">
-<img class="hidden dark:block" src="https://huggingface.co/buckets/OpenEvals/hub-agent-evals-blog-figures/resolve/ple-models-by-harness-hf-dark.png" alt="Mean reward of six open models on PLE with terminus-2 and Codex, overall and for the 12 world tasks and 17 other tasks. Hy4 scores 0.349 with terminus-2. Codex beats terminus-2 for Inkling-2-Small and Inkling-2-Mini, terminus-2 beats Codex for GLM-5.3-Flash." width="100%">
+<img class="block dark:hidden" src="https://huggingface.co/buckets/OpenEvals/hub-agent-evals-blog-figures/resolve/ple-models-by-harness-v2-hf-light.png" alt="Mean reward of six open models on PLE with terminus-2 and Codex, overall and for the 12 world tasks and 17 other tasks. Hy4 scores 0.349 with terminus-2, Inkling-2-Small 0.335 with Codex. Codex beats terminus-2 for Inkling-2-Small and Inkling-2-Mini, terminus-2 beats Codex for GLM-5.3-Flash." width="100%">
+<img class="hidden dark:block" src="https://huggingface.co/buckets/OpenEvals/hub-agent-evals-blog-figures/resolve/ple-models-by-harness-v2-hf-dark.png" alt="Mean reward of six open models on PLE with terminus-2 and Codex, overall and for the 12 world tasks and 17 other tasks. Hy4 scores 0.349 with terminus-2, Inkling-2-Small 0.335 with Codex. Codex beats terminus-2 for Inkling-2-Small and Inkling-2-Mini, terminus-2 beats Codex for GLM-5.3-Flash." width="100%">
 
-The ranking depends on the harness. GLM-5.3-Flash does much better with terminus-2, while Inkling-2-Small and Inkling-2-Mini do better with Codex, so no single harness gives a fair comparison across models. For the Inkling models, almost all of the difference is on the 17 non-world tasks; on the world tasks, the two harnesses land within a hundredth of each other. Under terminus-2, the weaker models often hit the 150-turn cap without submitting anything (42 of 87 attempts for Inkling-2-Mini, against 10 for Hy4), which Codex, with no turn cap, avoids.
+The ranking depends on the harness. GLM-5.3-Flash does much better with terminus-2, while Inkling-2-Small and Inkling-2-Mini do better with Codex, so no single harness gives a fair comparison across models. For the Inkling models, most of the difference is on the 17 non-world tasks; on the world tasks, the two harnesses are within 0.04 of each other. Under terminus-2, the weaker models often hit the 150-turn cap without submitting anything (42 of 87 attempts for Inkling-2-Mini, against 10 for Hy4), which Codex, with no turn cap, avoids.
+
+Passing the model's reasoning back matters for Codex. Our first Codex runs went through a relay that dropped it, so every turn started without the model's earlier thinking. With it passed back, Inkling-2-Small went from 0.278 to 0.335, GLM-5.3-Flash from 0.152 to 0.216, and Inkling-2-Mini from 0.212 to 0.236. To rule out a provider effect, we re-ran the version without reasoning on the same provider for both of these models. GLM-5.3-Flash scored 0.153 again. Inkling-2-Mini scored 0.212 on deepinfra, the same as its earlier run on primeintellect (which had stopped accepting Codex's tool list for that model). Without its reasoning, Inkling-2-Mini also ran into the 6-hour limit far more often (21 of 87 trials, against 4), read 8.5 billion input tokens instead of 4.0 billion, and cost about $178 instead of $122. Passing reasoning back also made GLM-5.3-Flash's Codex run much cheaper: the version without it read 11 billion input tokens, against 1.2 billion.
 
 The chart below takes GLM-5.3-Flash task by task.
 
-<img class="block dark:hidden" src="https://huggingface.co/buckets/OpenEvals/hub-agent-evals-blog-figures/resolve/ple-per-task-by-harness-hf-light.png" alt="Per-task reward of GLM-5.3-Flash on the 29 PLE dev tasks with terminus-2 and with Codex, mean of 3 attempts, in two panels: 12 world tasks and 17 other tasks. terminus-2 is higher on 24 tasks, Codex on 3, and 2 are tied at zero." width="100%">
-<img class="hidden dark:block" src="https://huggingface.co/buckets/OpenEvals/hub-agent-evals-blog-figures/resolve/ple-per-task-by-harness-hf-dark.png" alt="Per-task reward of GLM-5.3-Flash on the 29 PLE dev tasks with terminus-2 and with Codex, mean of 3 attempts, in two panels: 12 world tasks and 17 other tasks. terminus-2 is higher on 24 tasks, Codex on 3, and 2 are tied at zero." width="100%">
+<img class="block dark:hidden" src="https://huggingface.co/buckets/OpenEvals/hub-agent-evals-blog-figures/resolve/ple-per-task-by-harness-v2-hf-light.png" alt="Per-task reward of GLM-5.3-Flash on the 29 PLE dev tasks with terminus-2 and with Codex, mean of 3 attempts, in two panels: 12 world tasks and 17 other tasks. terminus-2 is higher on 20 tasks, Codex on 7, and 2 are tied." width="100%">
+<img class="hidden dark:block" src="https://huggingface.co/buckets/OpenEvals/hub-agent-evals-blog-figures/resolve/ple-per-task-by-harness-v2-hf-dark.png" alt="Per-task reward of GLM-5.3-Flash on the 29 PLE dev tasks with terminus-2 and with Codex, mean of 3 attempts, in two panels: 12 world tasks and 17 other tasks. terminus-2 is higher on 20 tasks, Codex on 7, and 2 are tied." width="100%">
 
-For GLM-5.3-Flash, with the same tasks and judge, terminus-2 beats Codex on 24 of 29 tasks; Codex wins 3, and 2 are tied at zero. The gap holds when the task set is resampled, and the PLE leaderboard shows the same effect across models: for some open models, the best and worst harness differ by a factor of four.
+For GLM-5.3-Flash, with the same tasks and judge, terminus-2 beats Codex on 20 of 29 tasks; Codex wins 7, and 2 are tied. The gap holds when the task set is resampled (terminus-2 ahead in more than 99% of bootstrap resamples, by 0.02 to 0.10), and the PLE leaderboard shows the same effect across models: for some open models, the best and worst harness differ by a factor of four.
 
-Under Codex, GLM-5.3-Flash keeps its sessions short. It works for a median of 4.4 minutes per task and then writes a completion summary, rather than running out of time. Under terminus-2, the median is about 15 minutes on the world tasks.
+Under Codex, GLM-5.3-Flash keeps its sessions short. It works for a median of 8.4 minutes per task and then writes a completion summary, rather than running out of time. Under terminus-2, the median is about 15 minutes on the world tasks.
 
 The worlds turned out to be not the hardest tasks. Both harnesses score higher on the world tasks than on the others, even though terminus-2 has no MCP client and reached the apps only with `curl`.
 
@@ -157,22 +161,22 @@ development probes and smoke tests.
 
 | | terminus-2 (29 tasks × 3) | Codex (29 tasks × 3) |
 |---|---|---|
-| Model: GLM-5.3-Flash via Inference Providers | $43–52 | $41–43 |
-| Sandboxes: `cpu-basic` / `cpu-upgrade` | $1.93 (76 sandbox-hours) | $0.73 (31 sandbox-hours) |
+| Model: GLM-5.3-Flash via Inference Providers | $43–52 | $40 |
+| Sandboxes: `cpu-basic` / `cpu-upgrade` | $1.93 (76 sandbox-hours) | ≈ $1 |
 | Judge: Claude Opus 5.5 (estimated) | ≈ $6 | ≈ $5 |
-| **Total** | **≈ $51–60** | **≈ $47–49** |
-| Per task (3 attempts) | ≈ $1.80–2.10 | ≈ $1.60–1.70 |
-| Median agent time per attempt | 32 min | 4.6 min |
+| **Total** | **≈ $51–60** | **≈ $46** |
+| Per task (3 attempts) | ≈ $1.80–2.10 | ≈ $1.60 |
+| Median agent time per attempt | 32 min | 8.4 min |
 
 Shared, one-time: building the 12 world images took 13 kaniko jobs, 11.7 hours on
 `cpu-performance`, for $22.21 (including one failed build). The orchestrator jobs ran on
 `cpu-basic` for 17 hours in total, for $0.17.
 
-Inference is the most expensive part, but [caching](https://www.ibm.com/think/topics/prompt-caching) reduces the costs. Agents resend their whole context every turn: terminus-2 read 895M input tokens and Codex 1.23B, but 96% and 99% of them were cache hits. The ranges come from the router's own per-token prices, which varied between calls in our measurements ($0.15–0.225 per million uncached input tokens, about $0.03 cached, $0.50–0.75 output).
+Inference is the most expensive part, but [caching](https://www.ibm.com/think/topics/prompt-caching) reduces the costs. Agents resend their whole context every turn: terminus-2 read 895M input tokens and Codex 1.15B, but 96% and 98% of them were cache hits. The terminus-2 range comes from the router's own per-token prices, which varied between calls in our measurements ($0.15–0.225 per million uncached input tokens, about $0.03 cached, $0.50–0.75 output); the Codex run used together's $0.15 / $0.03 / $0.50.
 
-Sandboxes are almost free. CPU sandboxes cost $0.01–0.03 an hour, so even 29 trials in parallel, each with its own grader sandbox, add up to about two dollars. The judge cost is an estimate: the graders don't record token usage, so we estimated it from the size of what each rubric call reads, with Opus 5.5 at $4 / $20 per million tokens.
+Sandboxes are almost free. CPU sandboxes cost $0.01–0.03 an hour, so even 29 trials in parallel, each with its own grader sandbox, add up to about two dollars. The Codex sandbox cost is an estimate from its earlier run, scaled by its longer sessions, and the judge cost is an estimate too: the graders don't record token usage, so we estimated it from the size of what each rubric call reads, with Opus 5.5 at $4 / $20 per million tokens.
 
-On wall-clock time, 29 tasks × 3 attempts with Codex, 29 at a time, took 98 minutes, and the 12 world tasks × 3 with terminus-2, 12 at a time, took about 2 hours. The 6-hour task limit was never close.
+On wall-clock time, 29 tasks × 3 attempts with Codex, 29 at a time, took about 90 minutes, and the 12 world tasks × 3 with terminus-2, 12 at a time, took about 2 hours. The 6-hour task limit was never close.
 
 For scale, the PLE leaderboard lists about $14 per task for GLM 5.2 with Codex at list prices;
 GLM-5.3-Flash is a smaller, much cheaper model, and with this harness it also stops much
@@ -184,23 +188,23 @@ For the other runs, here is the model cost alone, from the token counts in the t
 |---|---|---|
 | Hy4 | $85 | |
 | GLM-5.3 | $201 | |
-| Inkling-2-Small | $41 | ≈ $220 |
-| Inkling-2-Mini | $18 | ≈ $216 |
+| Inkling-2-Small | $41 | ≈ $104 |
+| Inkling-2-Mini | $18 | ≈ $122 |
 | Hy4-flash | $7 | |
 
-Codex costs much more per run than terminus-2 for the same model. It has no turn cap, keeps full tool outputs and images in its history, and makes many small calls that each resend the context, so the Inkling Codex runs read 6–11 billion input tokens, most of them cache hits. Provider prices matter too: GLM-5.3 cost more than Hy4 mainly because its provider charges about three times as much for cached input, and it also wrote about twice as many output tokens.
+For the Inkling models, Codex costs much more per run than terminus-2. It has no turn cap, keeps full tool outputs and images in its history, and makes many small calls that each resend the context, so the Inkling Codex runs read 2.7–4.0 billion input tokens, most of them cache hits. GLM-5.3-Flash keeps its Codex sessions short, so its two harnesses cost about the same. Provider prices matter too: GLM-5.3 cost more than Hy4 mainly because its provider charges about three times as much for cached input, and it also wrote about twice as many output tokens.
 
 ## Limitations
 
-These runs aren't official leaderboard submissions. terminus-2 isn't one of the leaderboard's harnesses, and it ran with a 150-turn cap. Codex ran with reasoning effort `high`, the highest the router accepts, rather than `max`, with web search disabled. It also ran through the relay's Responses-to-Chat translation, which doesn't send the model's reasoning back to it between turns. And Codex has no built-in settings for GLM-5.3-Flash, so it used fallback values, including a context window smaller than the model's, which makes it compact earlier.
+These runs aren't official leaderboard submissions. terminus-2 isn't one of the leaderboard's harnesses, and it ran with a 150-turn cap. Codex ran with reasoning effort `high`, the highest the router accepts, rather than `max`, with web search disabled. It also ran through the relay's Responses-to-Chat translation; the relay passes the model's reasoning back between turns, but it isn't OpenAI's own Responses implementation. And Codex has no built-in settings for GLM-5.3-Flash, so it used fallback values, including a context window smaller than the model's, which makes it compact earlier.
 
 Network isolation is weaker for world tasks. Landlock filters by port, not by address, so a process in a world task could reach any internet host on one of the ~40 allowed app ports (never 80 or 443). UDP isn't blocked in any task.
 
 World tasks depend on private images. Their images live in a private repo in the Hub's container registry, and Jobs can't pull private images yet, so adapter 2 streams the build layers into each sandbox instead. Those images are also rebuilt on today's base: they're layered onto the current public `python:3.13-slim-trixie`, so if that tag moves, the base under the build layers changes.
 
-Some trials were re-run. Trials that failed because of our harness, not the agent, were re-run with the same attempt count: 7 in the terminus-2 runs (6 hit a port gap in two world images, 1 lost its terminal) and 10 in the Codex run (cut exec streams, remote compaction). We re-ran only the graders, not the agents, for the first terminus-2 run, after a working-directory bug in our backend, and for two Codex trials (a DNS failure and a timeout). One Codex trial that crashed but was still graded 0.0 was excluded in favour of its re-run. In the later runs, 5 Hy4-flash attempts and 1 GLM-5.3 attempt that lost their sandbox or hit a provider error were re-run the same way.
+Some trials were re-run. Trials that failed because of our harness, not the agent, were re-run with the same attempt count: 7 in the terminus-2 runs (6 hit a port gap in two world images, 1 lost its terminal) and 14 in the Codex runs (13 Inkling-2-Mini attempts that hit the provider's rate limit or a stalled stream, 1 Inkling-2-Small attempt that stalled). We re-ran only the graders, not the agents, for the first terminus-2 run, after a working-directory bug in our backend. In the later terminus-2 runs, 5 Hy4-flash attempts and 1 GLM-5.3 attempt that lost their sandbox or hit a provider error were re-run the same way.
 
-The models ran on different providers, chosen for price and tool-call support, and a provider's serving setup, such as quantization, can change a score. Codex runs also hit one limit of our setup: when the images in a Codex session's history passed the router's 30 MB per-request limit, the session ended early. That happened in 5 Inkling attempts, all on the floor-plan tasks, and they count as graded zeros.
+The models ran on different providers, chosen for price and tool-call support, and a provider's serving setup, such as quantization, can change a score. Codex runs also hit image limits on the three floor-plan tasks, whose sessions collect many images: together accepts at most 64 images per request (3 GLM-5.3-Flash attempts), the router rejects requests with more than 30 MB of images (1 Inkling-2-Small attempt), and the router doesn't send these requests to deepinfra at all (all 9 floor-plan attempts for Inkling-2-Mini). Those attempts count as graded zeros. Separately, primeintellect could no longer serve Inkling-2-Mini with Codex: it rejects requests with more than about 300 KB of tool definitions, which the world tasks' MCP tools exceed, so that run moved to deepinfra.
 
 Three attempts per task is not many. Attempts at the same task vary a lot (0.14 to 0.61 in one case). The 29-task means are stable to about ±0.015 over attempts, but a different set of tasks could move them by ±0.08.
 
@@ -220,6 +224,8 @@ In case you're building something similar, here are some things you can leverage
 | `RemoteProtocolError` after hours | one exec stream for a 2-hour command | detached commands, short polls |
 | Codex sees no MCP tools | `namespace` tool type dropped | flatten and map back |
 | "remote compaction v2" errors | Codex treats the relay as OpenAI | register it as a custom provider |
+| Codex scores 0.02–0.06 too low | relay dropped the reasoning items Codex resends | pass them back as `reasoning_content` |
+| "idle timeout waiting for SSE" | no events while the model reasons | keep-alive events from the relay |
 
 Each of these turned into a failed trial first. Because every trial's trace and the run
 archive land in the dataset as soon as they exist, a failure is an archive to read rather
@@ -269,7 +275,7 @@ Models:
   (fireworks-ai), [zai-org/GLM-5.3](https://huggingface.co/zai-org/GLM-5.3),
   [tencent/Hy4](https://huggingface.co/tencent/Hy4) and [tencent/Hy4-flash](https://huggingface.co/tencent/Hy4-flash)
   (deepinfra), [thinkingmachines/Inkling-2-Small](https://huggingface.co/thinkingmachines/Inkling-2-Small) and
-  [thinkingmachines/Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) (primeintellect)
+  [thinkingmachines/Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini) (primeintellect; Codex runs: GLM-5.3-Flash on together, Inkling-2-Mini on deepinfra)
 - Judge: Claude Opus 5.5 ([Anthropic](https://www.anthropic.com/claude)), the judge PLE's
   rubric and checks-judge graders are calibrated with
 
