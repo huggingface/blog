@@ -6115,3 +6115,9 @@
     - lora
     - openenv
     - guide
+
+- local: ssh-post-quantum
+  date: "[DATE TBD]"
+  tags:
+    - security
+    - announcement
