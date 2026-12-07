@@ -72,9 +72,9 @@ python3 score.py thomasmustier-pi-sessions/questions.jsonl hits.jsonl
 
 A question counts as found when one of the first 8 hits shows a gold message (`found@8`). The scorer also reports `hit@1`, `hit@5` and `MRR`, alongside the **median reply size (`reply chars p50`)**. Without reply size next to recall, a tool could inflate `found@8` simply by dumping whole transcripts into the agent's context.
 
-## A one-command baseline
+## Validating recall-eval with a one-command baseline
 
-`recall-eval` includes a self-contained baseline in `baseline.py`. It indexes each set's messages in SQLite's FTS5 full-text search (splitting runs of Chinese and Japanese characters into character pairs), scores BM25's top 8 messages, and then reranks BM25's top 30 messages with a cross-encoder, [`BAAI/bge-reranker-v2-m3`](https://huggingface.co/BAAI/bge-reranker-v2-m3) (reading up to 512 tokens of the question and message together).
+To validate the dataset and `score.py`, `recall-eval` ships a self-contained baseline in `baseline.py`. It indexes each set's messages in SQLite's FTS5 full-text search (splitting runs of Chinese and Japanese characters into character pairs), scores BM25's top 8 messages, and then reranks BM25's top 30 messages with a cross-encoder, [`BAAI/bge-reranker-v2-m3`](https://huggingface.co/BAAI/bge-reranker-v2-m3) (reading up to 512 tokens of the question and message together).
 
 You can run the full baseline across all six sets in one command:
 
@@ -87,11 +87,13 @@ uv run baseline.py
   <figcaption>Single-message BM25 and cross-encoder reranking across the six sets.</figcaption>
 </figure>
 
-The split between chat and coding transcripts shows up right away. On `sharegpt`, 97% of answers already sit in BM25's top 30, and reranking puts 96% in the top 8. On coding transcripts, 19% to 33% of questions never even reach BM25's top 30, out of reach before any reranker runs. `--rerankers` accepts any cross-encoder on the Hub, and the [dataset card](https://huggingface.co/datasets/huggingface/recall-eval) compares four others, including [`Alibaba-NLP/gte-reranker-modernbert-base`](https://huggingface.co/Alibaba-NLP/gte-reranker-modernbert-base) and [`Qwen/Qwen3-Reranker-0.6B`](https://huggingface.co/Qwen/Qwen3-Reranker-0.6B).
+The split between chat and coding transcripts shows up right away. On `sharegpt`, 97% of answers already sit in BM25's top 30, and reranking puts 96% in the top 8. On coding transcripts, 19% to 33% of questions never even reach BM25's top 30, out of reach before any reranker runs.
 
-## Validating recall-eval with funes
+Swapping in other cross-encoders with `uv run baseline.py --rerankers` improves ranking order without breaking that ceiling. Across the five open rerankers compared in the [dataset card](https://huggingface.co/datasets/huggingface/recall-eval) (from 23M [`ms-marco-MiniLM-L6-v2`](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2) and 278M [`bge-reranker-base`](https://huggingface.co/BAAI/bge-reranker-base) up to 600M [`Qwen3-Reranker-0.6B`](https://huggingface.co/Qwen/Qwen3-Reranker-0.6B)), `Qwen3-Reranker-0.6B` (0.527 mean MRR) and `bge-reranker-v2-m3` (0.524) lead overall thanks to the Chinese and Portuguese sets, while 150M [`gte-reranker-modernbert-base`](https://huggingface.co/Alibaba-NLP/gte-reranker-modernbert-base) leads on English `funes-memory` (0.398). Yet none of the five ever passes 58% `found@8` on `funes-memory`: better reranking over whole messages cannot recover what BM25 missed.
 
-[funes](https://github.com/huggingface/funes) is the open-source memory tool we built for coding agents: it indexes transcripts locally into a Lance dataset and gives your agents a `recall` tool that returns verbatim passages with exact provenance.
+## Scoring funes on recall-eval
+
+[funes](https://github.com/huggingface/funes) is the open-source memory tool we built for coding agents: it indexes transcripts locally into a Lance dataset and gives your agents a `recall` tool that returns verbatim passages with exact provenance. Even though funes runs that same compact 150M `gte-reranker-modernbert-base` reranker locally (rather than a 600M multilingual reranker), changing what gets indexed, retrieved and shown pushes recall well past the single-message ceiling.
 
 Fair warning: since we wrote these questions to make funes better in the first place, it is definitely playing at home here! All the runs and scripts are open in [`dacorvo/funes-recall-eval`](https://huggingface.co/datasets/dacorvo/funes-recall-eval). Here is how [`funes 1.14.0`](https://github.com/huggingface/funes/releases/tag/v1.14.0) does across the six sets:
 
@@ -100,15 +102,16 @@ Fair warning: since we wrote these questions to make funes better in the first p
   <figcaption><code>funes 1.14.0</code> at its default settings (8 hits reranked from 30 candidates) compared with the single-message baseline.</figcaption>
 </figure>
 
-To isolate what drives those numbers, we also scored four builds of `funes 1.14.0` against the same indexed memory on each set:
+To see what each piece contributes, we also scored four builds of `funes 1.14.0` against the same hybrid-indexed memory on each set:
 
 <figure class="image text-center">
   <img class="mx-auto" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/recall-eval/funes-ablations.svg" alt="Three-panel chart of funes 1.14.0 across all six sets: surrounding exchange turns add 15 to 30 percentage points of found@8 on coding transcripts versus at most 1 point on sharegpt, the cross-encoder reranker raises hit@1 on five of six sets (from 26 to 48 percent on funes-memory and from 18 to 49 percent on English sharegpt), and equal block-type pool shares add 4 to 6 points of found@8 on funes-memory and thomasmustier-pi-sessions." width="95%">
   <figcaption>What exchange framing, cross-encoder reranking and block-type pool shares each add on <code>funes 1.14.0</code>.</figcaption>
 </figure>
 
+- **Hybrid semantic and lexical search.** Instead of running BM25 on whole messages, funes chunks each block and fuses dense search ([`bge-small-en-v1.5`](https://huggingface.co/BAAI/bge-small-en-v1.5), or [`multilingual-e5-small`](https://huggingface.co/intfloat/multilingual-e5-small) when `--multilingual` is set) with BM25 to fill its 30-candidate pool. That brings in passages that share no keywords with the question: even with the reranker turned off, funes (with exchange framing) already reaches 71% to 86% `found@8` on the four coding-agent sets.
 - **Framing each hit by its exchange.** In a coding conversation, search often matches the discussion or check leading up to a decision rather than the short user reply ("go with the second option") or closing summary that settled it. Attaching the prompt that opened the exchange, the assistant's closing reply, and the next prompt adds 15 to 30 points of `found@8` on the coding-agent sets (versus at most 1 point on `sharegpt`), while keeping median replies between 7.8k and 19.4k characters.
-- **Hybrid search with local cross-encoder reranking.** Combining dense search ([`bge-small-en-v1.5`](https://huggingface.co/BAAI/bge-small-en-v1.5), or [`multilingual-e5-small`](https://huggingface.co/intfloat/multilingual-e5-small) when `--multilingual` is set) with BM25 brings in answers that share no keywords with the question. Reranking the 30-candidate pool locally with `gte-reranker-modernbert-base` lifts `found@8` on every set by 1 to 11 points and moves the answer to the first hit (`hit@1` jumps from 26% to 48% on `funes-memory` and from 18% to 49% on English `sharegpt`).
+- **Local cross-encoder reranking.** Once hybrid search has filled the 30-candidate pool, reranking it locally with `gte-reranker-modernbert-base` lifts `found@8` on every set by 1 to 11 points and raises `hit@1` on five of the six sets (from 26% to 48% on `funes-memory` and from 18% to 49% on English `sharegpt`).
 - **Equal pool shares per block type.** When every block competes in a single pool, `tool_result` chunks crowd out dialogue before the reranker runs. Running the hybrid search once per block type (`text`, `thinking`, `tool_use` and `tool_result`) and giving each an equal share of the pool adds 4 to 6 points of `found@8` on `funes-memory` and `thomasmustier-pi-sessions`, with negligible change on `swe-chat` and zero change on text-only `sharegpt`.
 
 ### Try the benchmark, or try funes
