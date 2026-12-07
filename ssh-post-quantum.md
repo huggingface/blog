@@ -151,8 +151,6 @@ Until recently, the case for post-quantum cryptography (also called post-AI cryp
 
 That timeline is no longer the only reason to move. On December 5, Anthropic and OpenAI [announced](https://www.anthropic.com/news/joint-statement-cryptography) that their researchers had found weaknesses in some of the cryptography the internet uses today, and that NIST's post-quantum standards "rely on different math principles that do not share the same weaknesses." Both companies are bringing their own migrations forward to the first half of 2027.
 
-<!-- TODO(Adrien): add our own commitment here if we have one (e.g. Hub migration deadline). -->
-
 For SSH, this means two things:
 
 - **The key exchange protects your traffic.** `mlkem768x25519-sha256` combines ML-KEM-768 (NIST FIPS 203) with X25519. The connection stays secure as long as either one holds, so it is never weaker than what you use today. It is the default since OpenSSH 10.0, and OpenSSH 10.1 and later warn you when a connection does not use it.
