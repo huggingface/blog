@@ -91,14 +91,16 @@ The split between chat and coding transcripts shows up right away. On `sharegpt`
 
 ## Validating recall-eval with funes
 
-[funes](https://github.com/huggingface/funes) is the open-source memory tool we built for coding agents: it indexes transcripts locally into a Lance dataset and gives your agents a `recall` tool that returns verbatim passages with exact provenance. Because `recall-eval`'s questions were written to test funes and funes was tuned against them, its scores on them are not a blind test. To keep the benchmark repository neutral, funes's driver, patches and hits live in a separate dataset, [`dacorvo/funes-recall-eval`](https://huggingface.co/datasets/dacorvo/funes-recall-eval), scored by `recall-eval`'s own `score.py`.
+[funes](https://github.com/huggingface/funes) is the open-source memory tool we built for coding agents: it indexes transcripts locally into a Lance dataset and gives your agents a `recall` tool that returns verbatim passages with exact provenance.
+
+Fair warning: since we wrote these questions to make funes better in the first place, it is definitely playing at home here! All the runs and scripts are open in [`dacorvo/funes-recall-eval`](https://huggingface.co/datasets/dacorvo/funes-recall-eval). Here is how [`funes 1.14.0`](https://github.com/huggingface/funes/releases/tag/v1.14.0) does across the six sets:
 
 <figure class="image text-center">
   <img class="mx-auto" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/recall-eval/funes-vs-baseline.svg" alt="Comparison of BM25, reranked BM25, and funes 1.14.0 across all six sets on found@8, MRR, and median reply size: funes reaches 82 to 92 percent found@8 on the four coding-agent sets and 98 to 99 percent on sharegpt." width="95%">
   <figcaption><code>funes 1.14.0</code> at its default settings (8 hits reranked from 30 candidates) compared with the single-message baseline.</figcaption>
 </figure>
 
-To isolate what drives those numbers, [`dacorvo/funes-recall-eval`](https://huggingface.co/datasets/dacorvo/funes-recall-eval) scores four builds of `funes 1.14.0` against the same indexed memory on each set:
+To isolate what drives those numbers, we also scored four builds of `funes 1.14.0` against the same indexed memory on each set:
 
 <figure class="image text-center">
   <img class="mx-auto" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/recall-eval/funes-ablations.svg" alt="Three-panel chart of funes 1.14.0 across all six sets: surrounding exchange turns add 15 to 30 percentage points of found@8 on coding transcripts versus at most 1 point on sharegpt, the cross-encoder reranker raises hit@1 on five of six sets (from 26 to 48 percent on funes-memory and from 18 to 49 percent on English sharegpt), and equal block-type pool shares add 4 to 6 points of found@8 on funes-memory and thomasmustier-pi-sessions." width="95%">
