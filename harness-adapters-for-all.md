@@ -207,13 +207,21 @@ Figure 15 tracks the 300-step Weekend v3 Pi training run across training reward,
 
 *Figure 15. Training reward, training solve rate (EMA α = 0.94), and held-out benchmark scores across 300 steps of the UltraCyber Weekend v3 Pi run.*
 
-Both training reward and training solve rate climbed steadily over the 300 steps, and held-out scores rose with them. Different checkpoints peaked on different benchmarks: later checkpoints led on UltraCyber dev and cwe-bench, while earlier ones did better on Patch-Eval. To combine those strengths without extra training, we averaged the LoRA weights from steps 100, 200, and 300. Figure 16 compares that blended adapter against the base model on cwe-bench and Patch-Eval across resolve rate, output tokens, and tool calls.
+Both training reward and training solve rate climbed steadily over the 300 steps, and held-out scores rose with them. Different checkpoints peaked on different benchmarks: later checkpoints led on UltraCyber dev and cwe-bench, while earlier ones did better on Patch-Eval. To combine those strengths without extra training, we averaged the LoRA weights from steps 100, 200, and 300, then evaluated both the base model and the blended adapter across four attempts per task (`k = 4`) on cwe-bench and Patch-Eval. Figure 16 compares their `avg@4` resolve rates, output tokens, and tool calls.
 
-<iframe src="https://burtenshaw-harness-adapters-for-all-figures.static.hf.space/ultracyber-lora-avg-bars.html" title="Base model versus LoRA Avg v2 on cwe-bench and Patch-Eval" width="100%" height="329" frameborder="0" sandbox="allow-scripts" loading="lazy"></iframe>
+<iframe src="https://burtenshaw-harness-adapters-for-all-figures.static.hf.space/ultracyber-lora-avg-bars.html" title="Base model versus LoRA Avg v2 on cwe-bench and Patch-Eval" width="100%" height="355" frameborder="0" sandbox="allow-scripts" loading="lazy"></iframe>
 
-*Figure 16. Base model versus LoRA Avg v2 (0.50·S300 + 0.35·S200 + 0.15·S100) on cwe-bench (~100 tasks, k = 4) and Patch-Eval (~230 CVEs) across resolve rate, mean output tokens, and mean tool calls per rollout (\*base tool counts use average turns; †base cwe-bench tokens are estimated from vLLM logs).*
+*Figure 16. Base model versus LoRA Avg v2 (0.50·S300 + 0.35·S200 + 0.15·S100) at k = 4 on cwe-bench (~100 tasks) and Patch-Eval (230 CVEs) across `avg@4` resolve rate with 95% bootstrap confidence intervals, mean output tokens, and mean tool calls per rollout (\*cwe-bench base tool counts use average turns; †cwe-bench base tokens are estimated from vLLM logs).*
 
-The blended adapter lifted Patch-Eval to 46.7% and held cwe-bench at 10.3%. Unlike the `xhigh` coding runs, the cyber adapter used 7–8% fewer output tokens while making more tool calls per rollout, spending marginally less text on each step. Still work to be done here.
+Across four attempts per task, the blended adapter lifted Patch-Eval from 41.1% to 48.0% (+6.9 points, cutting empty-patch failures nearly in half from 204 to 109) and moved cwe-bench from 7.6% to 10.3% (+2.6 points). It also used 8% to 11% fewer output tokens per rollout, and with exact tool-call logging on both models in Patch-Eval, it finished in 10% fewer tool calls (66.2 versus 73.8).
+
+Evaluating Patch-Eval at `k = 4` instead of a single rollout cut its paired bootstrap standard error in half (±3.5 to ±1.6 points). Figure 17 plots the task-paired 95% confidence intervals across all 325 paired tasks and breaks the Patch-Eval lift down by language.
+
+<iframe src="https://burtenshaw-harness-adapters-for-all-figures.static.hf.space/ultracyber-lora-avg-lift.html" title="Task-paired resolve-rate lift and 95% bootstrap confidence intervals for LoRA Avg v2" width="100%" height="348" frameborder="0" sandbox="allow-scripts" loading="lazy"></iframe>
+
+*Figure 17. Task-paired `avg@4` resolve-rate lift and 95% bootstrap confidence intervals for LoRA Avg v2 over the base model across 325 paired tasks (2,591 valid draws), alongside the Patch-Eval breakdown across Python, Go, and JavaScript.*
+
+Pooled across both benchmarks, the equal-suite lift is +4.8 points (`p < 0.0001`), led by Patch-Eval (`p = 0.0002`), while cwe-bench remains within noise (`p = 0.12`) because nearly two-thirds of its tasks went unsolved at every checkpoint in this run. Even though the Weekend v3 training mix was mostly Python and C/C++, Patch-Eval gains carried over to Go (+8.7 points, `p = 0.0012`) alongside Python (+9.2 points, `p = 0.0036`), with a smaller gain on JavaScript (+2.9 points). Pushing cwe-bench and multi-language repair further will likely take merging adapters trained on distinct language and CVE-repair mixes rather than checkpoints from a single run.
 
 ## Train a harness adapter
 
