@@ -162,7 +162,7 @@ For SSH, this means two things:
 - **The key exchange protects your traffic.** `mlkem768x25519-sha256` combines ML-KEM-768 (NIST FIPS 203) with X25519. The connection stays secure as long as either one holds, so it is never weaker than what you use today. It is the default since OpenSSH 10.0, and OpenSSH 10.1 and later warn you when a connection does not use it.
 - **Signatures prove who is on each end.** `ssh-mldsa44-ed25519` combines ML-DSA-44 (NIST FIPS 204) with Ed25519, and a signature is valid only if both parts verify. OpenSSH supports it from 10.6.
 
-We are adding a post-quantum host key to `hf.co`, so we also rotate the others at the same time. This way, you update your `known_hosts` only once.
+We are rotating all the host keys of `hf.co`, `ssh.hf.space` and `ssh.hf.jobs` at once, post-quantum keys included, so that you update your `known_hosts` only once.
 
 ## Check your key exchange
 
