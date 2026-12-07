@@ -32,10 +32,10 @@ RSA keys of any size keep working: every OpenSSH client since 7.2 (2016) signs t
 On all three endpoints:
 
 - The servers offer the hybrid post-quantum key exchange `mlkem768x25519-sha256`. This is live since December 3, 2026.
-- From [DATE TBD], you can add `ssh-mldsa44-ed25519` keys in your [SSH key settings](https://huggingface.co/settings/keys).
+- Since December 7, 2026, you can add `ssh-mldsa44-ed25519` keys in your [SSH key settings](https://huggingface.co/settings/keys).
 - DSA (`ssh-dss`) keys are no longer accepted.
 
-<!-- TODO(Adrien): SHA-1 refusal on rotation day needs the gitlab-shell public_key_algorithms change (sent to the assistant) and workloads#5837 deployed. ML-DSA date = sshMldsaKeysEnabled. -->
+<!-- TODO(Adrien): SHA-1 refusal on rotation day needs the gitlab-shell public_key_algorithms change (sent to the assistant) and workloads#5837 deployed. -->
 
 Your Ed25519, ECDSA and RSA keys keep working.
 
@@ -43,7 +43,7 @@ Your Ed25519, ECDSA and RSA keys keep working.
 
 ### On your machine
 
-After the rotation, your next `git pull` or `git push` over SSH stops with:
+After the rotation, your next `git pull` or `git push` over SSH will stop with:
 
 ```
 WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!
@@ -88,7 +88,7 @@ Replace it with an Ed25519 key (`ssh-keygen -t ed25519`) and [add it to your acc
 
 ## New host key fingerprints
 
-From [DATE TBD] at [TIME TBD] UTC, `hf.co` presents these keys:
+From [DATE TBD] at [TIME TBD] UTC, `hf.co` will present these keys:
 
 ```
 ED25519           SHA256:[TBD]
@@ -150,8 +150,6 @@ ssh -v -S none -T git@hf.co 2>&1 | grep "kex: algorithm"
 You should see `kex: algorithm: mlkem768x25519-sha256`. The `-S none` option forces a new connection, in case you reuse one with `ControlMaster`.
 
 ## Try a post-quantum key
-
-<!-- TODO(Adrien): only once sshMldsaKeysEnabled is on (and workloads#5837 deployed for Spaces and Jobs). -->
 
 You need OpenSSH 10.6 or later (check with `ssh -V`). Generate a key:
 
