@@ -7,16 +7,17 @@ authors:
 
 # Rotating our SSH host keys, and post-quantum SSH on the Hub
 
-<!-- TODO(Adrien): cutover time, new fingerprints, known_hosts lines, ML-DSA availability. -->
-<!-- TODO(Adrien): update https://huggingface.co/docs/hub/security-git-ssh at the same time (it still lists the removed DSA host key). -->
+<!-- TODO(Adrien): cutover date and time. -->
+<!-- TODO(Adrien): update https://huggingface.co/docs/hub/security-git-ssh with the new keys on rotation day. -->
 
-On **[DATE TBD] at [TIME TBD] UTC**, we will rotate the SSH host keys of `hf.co`, the server behind Git over SSH on the Hub (`git@hf.co:` remotes). The new set includes a post-quantum host key. We are also adding support for post-quantum SSH keys on your account.
+On **[DATE TBD] at [TIME TBD] UTC**, we will rotate the SSH host keys of `hf.co` (Git over SSH), `ssh.hf.space` (Spaces) and `ssh.hf.jobs` (Jobs). Each new set includes a post-quantum host key. You can also use post-quantum SSH keys on your account.
 
 ## Who is affected
 
-You are affected if you use Git over SSH with the Hub, on your machine or in CI. Run `git remote -v` in your repository: if the remote starts with `git@hf.co:`, read on. If it starts with `https://huggingface.co/`, nothing changes for you.
+You are affected if you connect to the Hub over SSH, on your machine or in CI:
 
-SSH access to Spaces (`ssh.hf.space`) and Jobs (`ssh.hf.jobs`), including through the `hf` CLI, keeps its current host keys. <!-- TODO(Adrien): update if ssh.hf.space / ssh.hf.jobs rotate too. -->
+- with Git: run `git remote -v` in your repository. If the remote starts with `git@hf.co:`, read on. If it starts with `https://huggingface.co/`, nothing changes for you;
+- to a Space or a Job, with `ssh` or with `hf spaces ssh` and `hf jobs ssh`.
 
 Tokens and HTTPS access are not affected.
 
@@ -24,7 +25,7 @@ Tokens and HTTPS access are not affected.
 
 On [DATE TBD] at [TIME TBD] UTC:
 
-- the host keys of `hf.co` change, and a new `ssh-mldsa44-ed25519` host key is added;
+- the host keys of `hf.co`, `ssh.hf.space` and `ssh.hf.jobs` change;
 - `hf.co`, `ssh.hf.space` and `ssh.hf.jobs` refuse RSA signatures with SHA-1 (`ssh-rsa`).
 
 RSA keys of any size keep working: every OpenSSH client since 7.2 (2016) signs them with SHA-2 (`rsa-sha2-256` or `rsa-sha2-512`). Only older clients, or libraries that always sign with SHA-1, are affected.
@@ -43,7 +44,7 @@ Your Ed25519, ECDSA and RSA keys keep working.
 
 ### On your machine
 
-After the rotation, your next `git pull` or `git push` over SSH will stop with:
+After the rotation, your next `git pull` or `git push` over SSH, or your next SSH connection to a Space or a Job, will stop with:
 
 ```
 WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!
@@ -52,15 +53,14 @@ WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!
 Install the official keys first, then connect with strict checking:
 
 ```sh
-# Remove the old hf.co entries from ~/.ssh/known_hosts
+# Remove the old entries from ~/.ssh/known_hosts
 ssh-keygen -R hf.co
+ssh-keygen -R ssh.hf.space
+ssh-keygen -R ssh.hf.jobs
 
-# Add the new entries, copied from this post or from the Hub documentation
+# Add the new entries, copied from the "known_hosts lines" section below
 cat >> ~/.ssh/known_hosts <<'EOF'
-hf.co ssh-ed25519 [TBD]
-hf.co ecdsa-sha2-nistp256 [TBD]
-hf.co ssh-rsa [TBD]
-hf.co ssh-mldsa44-ed25519 [TBD]
+<paste the lines here>
 EOF
 
 # Connect: SSH refuses any key that is not in known_hosts
@@ -76,7 +76,9 @@ If you prefer to accept the key when SSH asks, compare the key type and the full
 If you pin our host keys in CI, in a Docker image or in a deploy script:
 
 1. **Before** the rotation, add the [new `known_hosts` lines](#known_hosts-lines) next to the old ones. SSH accepts a key if it matches any line, so your jobs keep working through the cutover.
-2. **After** the rotation, remove the old lines. Note that `ssh-keygen -R hf.co` removes *all* `hf.co` lines, the new ones too: edit the file, or run it and add the new lines again.
+2. **After** the rotation, remove the old lines. Note that `ssh-keygen -R <host>` removes *all* the lines of that host, the new ones too: edit the file, or run it and add the new lines again.
+
+During the cutover, which takes a few minutes, a connection can still reach a server with the old keys. With both sets in your file, it works either way.
 
 Keep `StrictHostKeyChecking=yes` in CI, and make sure the pins are in the `known_hosts` file that your Git process reads. Do not use `ssh-keyscan` to fill it: its output is not authenticated.
 
@@ -88,26 +90,45 @@ Replace it with an Ed25519 key (`ssh-keygen -t ed25519`) and [add it to your acc
 
 ## New host key fingerprints
 
-From [DATE TBD] at [TIME TBD] UTC, `hf.co` will present these keys:
+From [DATE TBD] at [TIME TBD] UTC, our servers will present these keys.
+
+`hf.co`:
 
 ```
-ED25519           SHA256:[TBD]
-ECDSA             SHA256:[TBD]
-RSA               SHA256:[TBD]
-MLDSA44-ED25519   SHA256:[TBD]
+ED25519           SHA256:dbt2eFXulrxTk9MqjCF0R7u389eHU31jtukZ0H0S9XA
+ECDSA             SHA256:OLPPfgCLE0YHfCAibysvBRBrrHuY41Rn5ioaaYxpu2Q
+RSA               SHA256:Lr8HviRpbPoK+9BBl617fr3g8ZwBAEqgyFvVM3IxzkM
+MLDSA44-ED25519   SHA256:aFj2Bc9LTzUCvve365QR4mhIuEwJ+hN0SFirsgvPPAw
 ```
 
-<!-- TODO(Adrien): confirm the key types we keep (RSA? ECDSA?). Check each fingerprint against its known_hosts line before publishing. -->
-
-Until then, it presents the current keys:
+`ssh.hf.space`:
 
 ```
-ED25519           SHA256:dVjzGIdV7d6cwKIeZiCoRMa2gMvSKfGZAvHf4gMiMao
-ECDSA             SHA256:aBG5R7IomF4BSsx/h6tNAUVLhEkkaNGB8Sluyh/Q/qY
-RSA               SHA256:uqjYymysBGCXXiMVebB8L8RIuWbPSKGBxQQNhcT5a3Q
+ED25519           SHA256:smPx/JsoCaURTEX2lTcqkQhj53UUhglLtd5x7vBsdMI
+MLDSA44-ED25519   SHA256:ayeTzFcpS8uCRxx5+udanLxMf7Hv3WgH1MdJeKdgfAc
 ```
 
-To check the fingerprints of the `hf.co` entries in your `known_hosts` file:
+`ssh.hf.jobs`:
+
+```
+ED25519           SHA256:63p4RKJiW4Xb3ztGI2SwdcErn8TeZWHcsMikmQwPq1k
+MLDSA44-ED25519   SHA256:2XcMcCpwufVp38Xh8J9IuH6RO1vc7gCjF4orqpvyTLc
+```
+
+Until then, they present the current keys:
+
+```
+hf.co          ED25519           SHA256:dVjzGIdV7d6cwKIeZiCoRMa2gMvSKfGZAvHf4gMiMao
+hf.co          ECDSA             SHA256:aBG5R7IomF4BSsx/h6tNAUVLhEkkaNGB8Sluyh/Q/qY
+hf.co          RSA               SHA256:uqjYymysBGCXXiMVebB8L8RIuWbPSKGBxQQNhcT5a3Q
+hf.co          MLDSA44-ED25519   SHA256:IL0b936CC6dYQ6cNwcdrLtIz0p0keo2oo/1MsZDKswk
+ssh.hf.space   ED25519           SHA256:hDOLEkms3mtv/Nkk1Nanj2qb1aHuOJWWE1nv1DfIZ5I
+ssh.hf.space   MLDSA44-ED25519   SHA256:aadkIxUh1Y8ZgfAswl9fM9eQGM6ghDEiggnXedFbjmA
+ssh.hf.jobs    ED25519           SHA256:+b69EmerC8mh2apqi2A5fJMuyoIDhfIMUFiRpigZSyg
+ssh.hf.jobs    MLDSA44-ED25519   SHA256:u1huMl/45OkgT7OX6TjdhcWgKT387k47hl7KyXc7MNA
+```
+
+To check the fingerprints of the entries in your `known_hosts` file:
 
 ```sh
 ssh-keygen -l -F hf.co
@@ -116,15 +137,17 @@ ssh-keygen -l -F hf.co
 ### known_hosts lines
 
 ```
-hf.co ssh-ed25519 [TBD]
-hf.co ecdsa-sha2-nistp256 [TBD]
-hf.co ssh-rsa [TBD]
-hf.co ssh-mldsa44-ed25519 [TBD]
+hf.co ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGNYgm/8BnQtYUvEuKYVv0k7zbhdJO7P+EdZMOlMqVVb
+hf.co ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBIOTmDkOLWHOIH2nB1qUxbTJPl2doeJggbpF5XKz3G+5XYXC+5iMKAnJDPTaqNZnVq7ErjssZPhl16Xbv4B/QMw=
+hf.co ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQDPuuzMyquz4wVXYbgJeWfiwM/wxksF0fjvcm1iFPBZLMuHXkOFScEz7OYdXxWYu8k3Pe33xJdxLlm6u4ZrqGB5VoW3M8o97fsnTpEiRKpRIafvA7vDRgi4xy/67pUcFJKopm3MgNOLKbIzEW8F+swls/AhK4PYlVhvSRa7F/ZaqioVfgcWdV4+roMP86ldG6TNx8t2Z3KbeQfCIc8Nn1x7o3nLsa0wppNTTcdRQ9dBBufOWyQ1VqoZTu1iRD5FZBy/G0+HmTqBJbAKsTwJagCloBdP4glf8lnRdQBWTK30HD1O2V52WCtSqlBiA6xtlc7somP7ytnYapyh6z7wvM5QBC/7PMnnv5Bm4ENKXjPNOKitSjhj1v4I121Kd2jt2KFgHx/Tm80TJKZrut6VUlFhEJlFdj1cv89Tqr8zAgEnpPI9Q7I8S+q+uvG6sD6yxZ1RJW0wrngE0/xVYys7VtYhqwLUwdsO458OvIkNTjmyF7zQ4RXSWw6vN/aXGiGVNX8=
+hf.co ssh-mldsa44-ed25519 AAAAE3NzaC1tbGRzYTQ0LWVkMjU1MTkAAAVA2xOEEJMkk3/0wcFK3gTd3iooLR0i7zDam1mFGOnf+s9/SN92OJHEpaEdYG5htXhZrI6A9eogJKDjd/7VmASuSPhZaDSdr+doXHn3/26STRgzn71AFtRfWNhZdlhfFuH+8ZXgpjG4WJro2NHmDZGIXG03IFT+NPVLUJcEiCsgp+wBOf2IifSMZ9LhtSAdYHhIfb3vGfUcjh8fvJrB1I3rojW/N+yYKitwd3rvn5EpkzXK2ANPb4QO99kBRnwR6+W9WGEYWxyhyorGq3BIs4OO1q1fR0hhOaSPlDaluI+wADhBZiHx15R2Pc52Tkvwa5ViXn4Q2hZJmdr6l42JRNE3YC3Ww7rGzyjfBzMddBNNha0KvOIb9lnN3KLDwJWDMAklP8BA8yU9o97VuLJusCm6KknGx9LgHvD0C6yUCMb+IfJLbvvVnLn1ZE96M01gfk85x1FRlc/C97wWK/yx/cKxBaehvKVz93o02nlG5/IXd3FY8xcOtX6eJm/OQEA0VidJZ29eVOdEWuLqcS8oo083PdRCh9QfPwat68qLaA+lVxKu2ycr5GzLXaHgvN+/WUVhwhbXQlSHHl2oAEJcX/FCsGmeyr0Cj8XoNK1wu64mFFPPsbUQXJ3Ave1EJUu/PXXHdosOF/XVVgeIzgxnERYP6CNt/BAfc94+aDPRb6CnpWghUfndmR3gxPiYgeVfVGTlYctyhd1dRRaEMMEEx6O+LxjERat8k2VbU+Msm6W5jvwBVUbXkqiygXMMiEb0myzKxi+8so+Dfg7RYIJPksT6BCtA7ySUPU27ujs2UYNnJxNHaHFwBfgn2C+mmZNGRjVm58hxbZdx/zYiwCq+a6fxx2Emx+nTyC8BPZlcn2GAj9mYfrECdXykqSxVp1hgp4vP49shLCi5kuFmI69TmamTIZaBfl54+7qAzy+udl3y+f7X+rYv8IWjX/HE3V4rnsvDH/gf5oYW6Tu/g8Qspv6OIGvAyh2NM6LZaY7bEyBC6TUu0PqUCC9mrB6qry6ukIMKW4S4Tf5FJQiAmnhb82h22q4mgW7pKL2q2jscWFcQQeE4ZMnde1LOLmqrjvSmvfJovmXL9DLe1717ORZIE1E6Wf5Jf6XdUPscDGIKi/CCW5CoAU2AMRmxsqrF4YJK4Rr9N2UYBqloD03alH0JosfkfvQY4teHxEoboCftW56bf0wkjRdEEePHa0qxKRukzkoLX/z6qTPXkMf+fuNspbMezrY4hFJpw/j0YBmBIkTqnWeAfhA/vVxNbgzBTHTcVOodNCEzMfRjqyS0oDeUImVpHhxIrHNV46mWIJEKN98ptL+t2ayXysvyFXJTAUckaPdNbdwuCwpozeWSIJvXYrpxRQY492gqfye6bhClH8DxJHAOHSekYSzWoYMPbKIwUUV1pqQMxNnDK/YrlToA4rfJyaWDmYh7S6eNj/WOFHXnE1r4brITkEvbmu4lMvnH0mu2KFMFn0w+FsHfeSJLe8OBp+er/cYBK2ypO/Qx4oi6tyYmP1e+htFmnKCg/k4hZZDl7CYyUacIkgNkIvj99PzMvQo0ZssicQu+qE/yCuGeP2y/6FkbUkCBh6uQs3Q2JMosZyFbpqMrrkjnxRRQRS1k3oJ2L7RcKfHscpMhp9ySeGuavGE5PpCjbboeWwKFmxsQzRhXBM1RM5LDvHUhqFLFR+9eb1zgmZAifWRnHisq72SQRMGacMmurq+kDxb519EdYpLNSg/3eMw9xwzkMxb40QTCSoehhuJ3QoJSTsnuv3efLQC6CNDxNUGXMQnaKCBH
+ssh.hf.space ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGwmvPbK2/kpwJIkTklkPRVbyNVLYQ9xaWkzft8Ev2/F
+ssh.hf.space ssh-mldsa44-ed25519 AAAAE3NzaC1tbGRzYTQ0LWVkMjU1MTkAAAVAFYfm8ne/BEMWOVWONvAFyXhkz0YQwVAHQLhssjY7719+uonuofO2bnnsED6O/F/45c0b5UmLcRpKL/5Vh6aLnfXlZz3hdkRnSrEqqzqn/RP/GK+r5FC3DHuK8Yln2bmYpfmLL1TjtrF1kkvO+Zr3opNUMO+tjvPbkuZVQDlJVrYTZb5I7Ctg5RzEMK69et8BJmf/p5Fo5IPJohoqmzjVpq1EtnR9X9fR2ZzdODphNS255Ioat1sSdLiTOw0SVzAbIEPduHCJhmHCgBBdU9Oh9I6qIOUFOJuRf7h4CLCRor3kK+a+NzsD1XpZ3m71G7Mtjh8XmDVGiUnQNTHNkZ25D0WiUk5i8ca/Hgo36VUcSMyXy/9bcumeQjmuyX8/1fgwOCqrd0SYOc3JBPDDvUSWScQA/Bh+tb0NJ6isPQf/MBJyIK6JBfGr64lIhlRFoYQ0qpZ+n1IuYaMkCOY7u1CaUmr/6BR38n9aQiENSWoS9B5JTuHHAQ7tDFN8+n3d1N+MwS8OaHbbSuSTEi19f6ktpea+DNj3gvmSIpMMyFfx+VPxOBJrxZKtwQamUV+6HaV5s0uoUPkcI4jJ/Qwhf5XfHIRNFtsVs5XJnHeKE/VSHjA1sLorvbKB0gaK0bduccagRgsEGbMuwOF+AP4wmaZMpb8dqOlBlVYGYgYlr/RzQitJfa2BQmLKiO8A/1djsrq+p09/sVHJzICw0pTPekzPvo2L4Lu54UlhjZ02nXUIeFZfzQ3GdcTD0GgrLcTMztYWuEju1/hX5xrYuUMIjiJnYe2Zwf8Nnr0OhvzdrS5pfpJ8rnEutG1/DwrLc46cb8dgNXVfi7K9sTP0+Z7mO6L6gcFSeMF66Ume/9WAie2zM54m+k1L/vRzo1jJ+8DwreBrAoS8bELZkZM3fznVQ5u9jTLvdtK3eROmlCG2Z0SffyubEoPxzqG7xq+0zoYq4Wg6f5EC7qKPn9fqnY7THZc5Ch4lpjdZAkzWV20yMdWXnkHY5zCDR2rDJLndV3TkM3xM/yofg1MnBjLM+owjR5AcxpuTtoZERTQVQVKpK9bw3cE1z9E/VKJcOQqRahCuJZ3qqMP9UepFpHnOmfBqLi2/YMKQ0mxZADR0bvP6KtbV01/XSDEDlM+cXmfH3/Mco5OoyB7LVFmAdEtPmOFdRK9O2au1BS4canSqUXySHMCX16DI76BDt4J8hMXgWIvd98zEjGdnhzKVDc1H67VYgUeLI8rzJh87uUnv3gyGEDhcEoBjRf4Ps+G44M5EMusEAlA6v3c5a9gLNzcfaugWBB/g6WRwD/TV9xst8As5mOWn+/mcgflNARTVN+Q+439apdy3wuzWvcQPiv1jtWfYKOTAcNgVkYdP0Q/nsmS+ANHMCsXUFZaD48aYMjx8neiq+X2TiDoUMuy40PBbdHvhBX3dhjwPiaUcGboT33c+/LUrYZTNILPF06aXUdqNP5jBNnWx6ozNO/KWriUQHrlUAjsj1pfcIJUbIr/ZbYctewxx4e0+BEnv2rvO66IZ0b+eI+51BT3VDiOwuBioUl601Aq+dFaMxmhDesZ9XOZDT0BgXMSHlcJ9nCrBgOXXTlDsf1Nrf+kLUHiov5IvZI8MjIk51xZZwwDs+aA5Cl54WfVNMC1aUZnA8zcI76OFFMfuS1F6r/G+DtpYW33Zi8gf6DXHPPt+yiD9cRJqUgYJ5deeNXEaY1k4frujfB2rOPHmvHnx8YcgiHfGpb5C7mg5ENNoj9LZrfcq4c1IU3OnHoAxZCHCsqy6cTysmy2JY5apx/pU
+ssh.hf.jobs ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDEjB+RXNBeumnwUxWByi8U+MpVKC0CoYPkDhO8HxDZB
+ssh.hf.jobs ssh-mldsa44-ed25519 AAAAE3NzaC1tbGRzYTQ0LWVkMjU1MTkAAAVAXZD9Pc3wUos1HIi6v2gKXtnd1Sq24r4qt67YEin0qn8A9lpVJRVOfPBoibmBUcXHYSl0iRF/qS8Xmh/t/knWl5Wwx5Giq+NiskLbLU6+1oHcuUfGWKb70Bwvb8SbDoWRVjswrQ8n4sjdmlIBJwYY8gkgjqxP0VCjkl41+4fBhLDTgv9126/G8Vu9Tsna1xe5cq79td9vnFOGA+sdWkg3WoCC2qhROaxxp928Bf/WQ0YErEVtoTXnUlcdqiUqRQw6vCySH88UYGsMwdLxW9Ll4BbC3W/U72gxoMaEsW+AzB6zXGDKaRZY2m0IetYt0QhqA5VdqNImCGGbrY2j5g6HIm6M0hg9BQwVVdYyKCf8Y41K+vo9piW4rySO1bc0rzGTYkLOxG661cx+oT1ppSpxe8uSFWjXP9E6A9ZAgy5Gu0F7EQ3WIkIxXANUlVo5nkLDo5gLYvkFQr+OSbH9CFRfL2CUnQDX55FkqknHS39mTAKhtsJDHKqLPDKfX1Q48u+e8ftbOUlcWuHJrOzAG4c0QETkRuRLt/u7K6MQiGVPiIGG7nM5ljLOCf5tQ7C+owNlrn6D5jFIza89eC13u6PO4uQqCC0qdZVqr/N5lcIOw3XtaMyNCLzlpwtqQ6svv3WSojnqU+6vQhfgtUTYyKEdu9zTNDcnQpLpM2Z7K97hbr2QeibLQnokkgpQovM+FEdNgxfHSiAhbQpc5Ns2Omc0EgrXACNlnVt6HiDEAphjvo2Edx5FY5DP2Ng47MPIO1R+PTsfEP3+fIe8MxlGI28GlAU11OZpmgaGwdN53rwDF9IXmCORykFanU3RfLoffsWFu+Tt2f6daHbjsLbQddbS1Z0Y7Wl1Xhh9l4X985K3ceyba7KskDA4+aZG0I4TBszoQN8Kzq6RROPu1My9KY8VKQSXm1gs6OJ70eALm4+mwzhnvYLK8pxcJ7FTZrQNJ8jqB2sSIBJibJ/380yVY5dCft501HuTIc1/7gtXKylRyVCl6AWODfkIkA4xvQ07Sv16oF/wCu69N+iIfJOTQGQ7EWKRAKWbbQpcYpFm5Exa+Etf6z8DKfrzS95YfqkZzxV2mQIAVBF1EnRi7KlsAoISpWinqaadegaA5ZGDaUoCHGLUkVsBaIQrZu0tGGTO4oOqO1TDn0BDxSWTyKTYsMnpPLfBxL3V8OPkHoTo+EPdsaJOq6mVspZ8eaFjGVMULGz2CC8LR1ofRvd8Rkazb4WMgeemX477yQ/od+b8IjhkbfafOLqocoaJGQJg40c8G3lhO0uLwTa/vOZnR76uBoMKKjo/urladKiQljYzvjJ6Xynbl4IPbzXbB/j9X3n7n3tMjTpRPmPxftJqY76uQVtQ9kDgYuNF7NEkylOq/X9JKrUc4C/m8RgqzSIdeGVenbObHG6cCID/liOs9rTeaGlWc3iTE467/Qj+2A0jyByg8lUhpuvt0Li51o5MiV45mA/uwYQt6X4U6sDxdyLHrpsTgxDYMY9Ef05oieXlkFFcaFMJsRlDAA16BLMCfjA/vg9uw2zfYDYgOffLoo7ekssL6wCLZAPkjCjyLnTApsiQ8pErgCI2Sqi/IwV0Vsz0ZFgROHIrrhTPfk9cD2fBb/iT5EfA8yQ9sTY5GvJsUMuW3zK81apEnHcRjmZgvSCLtfX2wTbYudjkR1zjFCCqm2Cbd674/lV5FuvKzjSeSLtLIr/UF1f5n9WpkgO5fVZKdIl9gZGl/ZBXGDCQsU6mWuwinsyEp62uOGrXblICfC3yXrjOBQztZ4IUtLyp1ZC7jmWd
 ```
 
-The `ssh-rsa` in the third line is the type of the public key, not the SHA-1 signature algorithm.
-
-The same lines are in the [Git over SSH documentation](https://huggingface.co/docs/hub/security-git-ssh).
+The `ssh-rsa` in the `hf.co` lines is the type of the public key, not the SHA-1 signature algorithm. Clients older than OpenSSH 10.6 ignore the `ssh-mldsa44-ed25519` lines.
 
 ## Why post-quantum SSH, and why now
 
