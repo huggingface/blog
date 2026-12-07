@@ -1,14 +1,14 @@
 ---
-title: "Rotating our SSH host keys, and post-quantum SSH on the Hub"
+title: "Post-quantum SSH on the Hub"
 thumbnail: /blog/assets/ssh-post-quantum/thumbnail.png
 authors:
 - user: XciD
 ---
 
-# Rotating our SSH host keys, and post-quantum SSH on the Hub
+# Post-quantum SSH on the Hub
 
 
-On **Wednesday, December 9, 2026 at 09:00 UTC**, we will rotate the SSH host keys of `hf.co` (Git over SSH), `ssh.hf.space` (Spaces) and `ssh.hf.jobs` (Jobs). Each new set includes a post-quantum host key. You can also use post-quantum SSH keys on your account.
+On **Wednesday, December 9, 2026 at 09:00 UTC**, we will rotate the SSH host keys of `hf.co` (Git over SSH), `ssh.hf.space` (Spaces) and `ssh.hf.jobs` (Jobs). Each new set includes a post-quantum host key. You can optionally use post-quantum SSH keys on your account.
 
 ## Who is affected
 
