@@ -7,10 +7,10 @@ authors:
 
 # Rotating our SSH host keys, and post-quantum SSH on the Hub
 
-<!-- TODO(Adrien): cutover date and time. -->
+<!-- TODO(Adrien): add the UTC time of the cutover on December 9 if we have one. -->
 <!-- TODO(Adrien): update https://huggingface.co/docs/hub/security-git-ssh with the new keys on rotation day. -->
 
-On **[DATE TBD] at [TIME TBD] UTC**, we will rotate the SSH host keys of `hf.co` (Git over SSH), `ssh.hf.space` (Spaces) and `ssh.hf.jobs` (Jobs). Each new set includes a post-quantum host key. You can also use post-quantum SSH keys on your account.
+On **Wednesday, December 9, 2026**, we will rotate the SSH host keys of `hf.co` (Git over SSH), `ssh.hf.space` (Spaces) and `ssh.hf.jobs` (Jobs). Each new set includes a post-quantum host key. You can also use post-quantum SSH keys on your account.
 
 ## Who is affected
 
@@ -23,7 +23,7 @@ Tokens and HTTPS access are not affected.
 
 ## What changes
 
-On [DATE TBD] at [TIME TBD] UTC:
+On December 9, 2026:
 
 - the host keys of `hf.co`, `ssh.hf.space` and `ssh.hf.jobs` change;
 - `hf.co`, `ssh.hf.space` and `ssh.hf.jobs` refuse RSA signatures with SHA-1 (`ssh-rsa`).
@@ -35,8 +35,6 @@ On all three endpoints:
 - The servers offer the hybrid post-quantum key exchange `mlkem768x25519-sha256`. This is live since December 3, 2026.
 - Since December 7, 2026, you can add `ssh-mldsa44-ed25519` keys in your [SSH key settings](https://huggingface.co/settings/keys).
 - DSA (`ssh-dss`) keys are no longer accepted.
-
-<!-- TODO(Adrien): SHA-1 refusal on rotation day needs the gitlab-shell public_key_algorithms change (sent to the assistant) and workloads#5837 deployed. -->
 
 Your Ed25519, ECDSA and RSA keys keep working.
 
@@ -90,7 +88,7 @@ Replace it with an Ed25519 key (`ssh-keygen -t ed25519`) and [add it to your acc
 
 ## New host key fingerprints
 
-From [DATE TBD] at [TIME TBD] UTC, our servers will present these keys.
+From December 9, 2026, our servers will present these keys.
 
 `hf.co`:
 
@@ -197,7 +195,7 @@ No. The rotation only concerns the keys of our server. You need a new key only i
 No, it is optional. Your traffic is protected against recorded-traffic attacks as soon as your client negotiates the post-quantum key exchange, whatever key type you use.
 
 **I see "REMOTE HOST IDENTIFICATION HAS CHANGED". Is it an attack?**
-Before the rotation, treat it as one: do not connect. After the rotation, install the new keys as shown above. If a fingerprint does not match, contact security@huggingface.co.
+Before December 9, treat it as one: do not connect. From December 9, install the new keys as shown above. If a fingerprint does not match, contact security@huggingface.co.
 
 **Does this affect HTTPS or tokens?**
 No. Only SSH is affected.

@@ -6117,7 +6117,7 @@
     - guide
 
 - local: ssh-post-quantum
-  date: "[DATE TBD]"
+  date: December 8, 2026
   tags:
     - security
     - announcement
