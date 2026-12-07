@@ -6105,3 +6105,13 @@
     - multimodal
     - local-ai
     - moe
+
+- local: harness-adapters-for-all
+  date: December 7, 2026
+  tags:
+    - rl
+    - trl
+    - agents
+    - lora
+    - openenv
+    - guide
