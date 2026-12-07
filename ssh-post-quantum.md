@@ -49,7 +49,7 @@ After the rotation, your next `git pull` or `git push` over SSH stops with:
 WARNING: REMOTE HOST IDENTIFICATION HAS CHANGED!
 ```
 
-Do not accept the new key blindly, even after the rotation date. Install the official keys first, then connect with strict checking:
+Install the official keys first, then connect with strict checking:
 
 ```sh
 # Remove the old hf.co entries from ~/.ssh/known_hosts
@@ -126,15 +126,20 @@ The `ssh-rsa` in the third line is the type of the public key, not the SHA-1 sig
 
 The same lines are in the [Git over SSH documentation](https://huggingface.co/docs/hub/security-git-ssh).
 
-## Why post-quantum SSH
+## Why post-quantum SSH, and why now
 
-A large enough quantum computer would break the elliptic curves that SSH uses today. Such a computer does not exist yet, but traffic recorded today could be decrypted once it does: "harvest now, decrypt later".
+Until recently, the case for post-quantum cryptography was about the future: a large enough quantum computer could one day break the elliptic curves SSH relies on, and traffic recorded today could be decrypted then ("store now, decrypt later"). Most estimates put such a computer in the 2030s.
 
-The key exchange is the part that protects your traffic against this. `mlkem768x25519-sha256` combines ML-KEM-768 with X25519, and stays secure as long as either one holds. OpenSSH 9.9 and later negotiate it by default with our servers. Older clients fall back to `curve25519-sha256`, which is secure today but not against recorded traffic in a post-quantum future.
+That timeline is no longer the only reason to move. On December 5, Anthropic and OpenAI [announced](https://www.anthropic.com/news/joint-statement-cryptography) that their researchers had found weaknesses in some of the cryptography the internet uses today, and that NIST's post-quantum standards "rely on different math principles that do not share the same weaknesses." Both companies are bringing their own migrations forward to the first half of 2027.
 
-Signatures protect something else: they prove who is on each end of the connection, at the time of the connection. `ssh-mldsa44-ed25519` combines ML-DSA-44 with Ed25519, and a signature is valid only if both parts verify. It prepares host and user authentication for the day classical signatures can be forged.
+<!-- TODO(Adrien): add our own commitment here if we have one (e.g. Hub migration deadline). -->
 
-We took the opportunity of the new post-quantum host key to rotate the others, so that you update your `known_hosts` only once.
+For SSH, this means two things:
+
+- **The key exchange protects your traffic.** `mlkem768x25519-sha256` combines ML-KEM-768 (NIST FIPS 203) with X25519. The connection stays secure as long as either one holds, so it is never weaker than what you use today. It is the default since OpenSSH 10.0, and OpenSSH 10.1 and later warn you when a connection does not use it.
+- **Signatures prove who is on each end.** `ssh-mldsa44-ed25519` combines ML-DSA-44 (NIST FIPS 204) with Ed25519, and a signature is valid only if both parts verify. OpenSSH supports it from 10.6.
+
+We are adding a post-quantum host key to `hf.co`, so we also rotate the others at the same time. This way, you update your `known_hosts` only once.
 
 ## Check your key exchange
 
