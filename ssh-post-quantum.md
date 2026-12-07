@@ -128,7 +128,7 @@ The same lines are in the [Git over SSH documentation](https://huggingface.co/do
 
 ## Why post-quantum SSH, and why now
 
-Until recently, the case for post-quantum cryptography was about the future: a large enough quantum computer could one day break the elliptic curves SSH relies on, and traffic recorded today could be decrypted then ("store now, decrypt later"). Most estimates put such a computer in the 2030s.
+Until recently, the case for post-quantum cryptography (also called post-AI cryptography [by some](https://x.com/julien_c/status/2128449062991221201)) was about the future: a large enough quantum computer could one day break the elliptic curves SSH relies on, and traffic recorded today could be decrypted then ("store now, decrypt later"). Most estimates put such a computer in the 2030s.
 
 That timeline is no longer the only reason to move. On December 5, Anthropic and OpenAI [announced](https://www.anthropic.com/news/joint-statement-cryptography) that their researchers had found weaknesses in some of the cryptography the internet uses today, and that NIST's post-quantum standards "rely on different math principles that do not share the same weaknesses." Both companies are bringing their own migrations forward to the first half of 2027.
 
