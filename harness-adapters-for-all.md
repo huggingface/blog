@@ -10,11 +10,11 @@ authors:
 
 # Harness Adapters for All, Now!
 
-The community is training harness adapters to make the perfect open-weight (local) agents. This blog walks you through how we’re doing and how you can do it.
+The community is training harness adapters to make the perfect open-weight (local) agents. This blog walks you through how we’re doing it and how you can do it too.
 
 Harness adapters are small model weights that fit on top of a language model to make them better at using a specific harness, or harnesses generally. Sometimes they can improve performance on specific domains, but most of all they improve efficiency by making the model better at using the tools and capabilities specific to a harness. Oftentimes, open weight models are not trained equally for the harness you want to use, forcing them to reason or use trial-and-error to solve problems.
 
-For example, with Inkling 2 Mini, our [Pi adapter](https://huggingface.co/harness-hub/Inkling-2-Mini-pi-adapted#results) matched the number of Terminal-Bench 2.1 tasks the base model solved in an hour in 20 minutes. With the full hour, the adapter solved 70.8% of the 89 tasks in at least one of three attempts, up from 56.2% for the base model. Both used Pi at high reasoning effort.
+For example, with Inkling 2 Mini, our [Pi adapter](https://huggingface.co/harness-hub/Inkling-2-Mini-pi-adapted#results) took 25 minutes to match the base model’s one-hour score on Terminal-Bench 2.1. With the full hour, the adapter solved 70.8% of the 89 tasks in at least one of three attempts, up from 56.2% for the base model. Both used Pi at high reasoning effort.
 
 We want you to be able to do the same with a model and harness you already use. We’ve trained Inkling 2 Mini adapters for six harnesses and collected the [training recipes](https://trl-lib-trl-recipes.static.hf.space/recipes/harness-adapters/index.html). Community members are already building their own, including [Hermes Agent adapters](https://huggingface.co/AtomicChat/Inkling-2-Mini-Hermes-Agent-LoRA) and [3D coding models](https://huggingface.co/ponzles/Agentic-Harness-3D-Coder-GGUF), and you can browse ~200 published runs under the [`harness-adapter`](https://huggingface.co/models?other=harness-adapter) tag on the Hub. To see where to start, it helps to look at what the adapter learns from a normal RL run.
 
