@@ -21,7 +21,7 @@ reporting uncertainty, deciding what to open), start with
 This post is the second half. It focuses on running a large, hard and private benchmark at scale on the Hub,
 with harnesses that weren't built for it.
 
-<img src="https://huggingface.co/buckets/OpenEvals/hub-agent-evals-blog-figures/resolve/ple-leaderboard-hub.webp" alt="The leaderboard on the google/physical-engineerings-last-exam dataset page on the Hub, with tencent/Hy4 first at 34.9, followed by thinkingmachines/Inkling-2-Small, zai-org/GLM-5.3-Flash, zai-org/GLM-5.3 and other models." width="70%" style="display:block; margin:0 auto;">
+<img src="https://huggingface.co/buckets/OpenEvals/hub-agent-evals-blog-figures/resolve/ple-leaderboard-hub-v2.webp" alt="The leaderboard on the google/physical-engineerings-last-exam dataset page on the Hub, with moonshotai/Kimi-K3.1-Pro first at 35.3, followed by tencent/Hy4 at 34.9, Kimi-K3.1-Pro again at 34, thinkingmachines/Inkling-2-Small, Qwen/Qwen4-35B-A3B, zai-org/GLM-5.3-Flash, Amazon-FMR/Ergo and other models." width="70%" style="display:block; margin:0 auto;">
 
 ## In short
 
