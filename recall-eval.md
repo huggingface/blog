@@ -26,7 +26,14 @@ The `recall-eval` dataset holds 676 questions across six sets in English, Chines
 | `sharegpt` (English) | 100 (English) | 2,000 | 6,738 | Programming chats with a model, no tool calls |
 | `sharegpt` (Chinese) | 100 (Chinese) | 2,000 | 6,738 | The same 2,000 programming chats and 100 questions in Chinese |
 
-Four of the sets come from real coding-agent transcripts published on the Hub: [`huggingface/funes-memory`](https://huggingface.co/datasets/huggingface/funes-memory), the 16 [`thomasmustier/*-sessions`](https://huggingface.co/thomasmustier) datasets, [`SALT-NLP/SWE-chat`](https://huggingface.co/datasets/SALT-NLP/SWE-chat) ([Baumann et al., 2026](https://arxiv.org/abs/2604.20779)) and [`woxQAQ/pi-web`](https://huggingface.co/datasets/woxQAQ/pi-web). The two `sharegpt` sets come from [`shareAI/ShareGPT-Chinese-English-90k`](https://huggingface.co/datasets/shareAI/ShareGPT-Chinese-English-90k). Because they contain no tool traffic and pair the same conversations across two languages, they act as a clean chat control.
+Four of the sets come from real coding-agent transcripts published on the Hub:
+
+- [`huggingface/funes-memory`](https://huggingface.co/datasets/huggingface/funes-memory)
+- The 16 [`thomasmustier/*-sessions`](https://huggingface.co/thomasmustier) datasets
+- [`SALT-NLP/SWE-chat`](https://huggingface.co/datasets/SALT-NLP/SWE-chat) ([Baumann et al., 2026](https://arxiv.org/abs/2604.20779))
+- [`woxQAQ/pi-web`](https://huggingface.co/datasets/woxQAQ/pi-web)
+
+The two `sharegpt` sets come from [`shareAI/ShareGPT-Chinese-English-90k`](https://huggingface.co/datasets/shareAI/ShareGPT-Chinese-English-90k). Because they contain no tool traffic and pair the same conversations across two languages, they act as a clean chat control.
 
 The traces for `funes-memory`, `sharegpt` and `swe-chat` ship directly in the repository as Parquet files in the Hub's session-trace schema (`messages`, `tools`, `trace`, `harness`, `sent_at` and metadata). The `pi-web` and `thomasmustier` conversations are read straight from the Parquet conversions the Hub generates on their source repositories, pinned by revision in each set's `sessions*.jsonl` manifest.
 
