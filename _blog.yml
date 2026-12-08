@@ -6106,11 +6106,18 @@
     - local-ai
     - moe
 
-- local: recall-eval
-  date: December 4, 2026
+- local: harness-adapters-for-all
+  date: December 7, 2026
   tags:
+    - rl
+    - trl
     - agents
-    - datasets
-    - evaluation
-    - benchmark
-    - open-source
+    - lora
+    - openenv
+    - guide
+
+- local: ssh-post-quantum
+  date: December 8, 2026
+  tags:
+    - security
+    - announcement

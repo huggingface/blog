@@ -11,6 +11,7 @@ authors:
 - user: ngxson
 - user: burtenshaw
 - user: ariG23498
+- user: alvarobartt
 ---
 
 # Welcome Qwen 4: Cutting-edge intelligence on-device
@@ -255,7 +256,75 @@ mlx_lm.generate --model mlx-community/Qwen4-35B-A3B-4bit-text \
 
 ### SGLang and vLLM
 
-We recommend going to [SGLang docs](https://docs.sglang.io/cookbook/autoregressive/Qwen/Qwen4-35B-A3B) and [vLLM docs](https://recipes.vllm.ai/Qwen/Qwen4-35B-A3B)  to see how to run the model effectively on their inference engine.
+Qwen4-35B-A3B runs on vLLM and SGLang with their dedicated `qwen4` images. The recipes below serve the BF16 checkpoint on a single NVIDIA H200 141GB, with MTP speculative decoding (2 draft tokens), and with tool calling and reasoning enabled. For more recipes, check the [vLLM docs](https://recipes.vllm.ai/Qwen/Qwen4-35B-A3B) and the [SGLang docs](https://docs.sglang.io/cookbook/autoregressive/Qwen/Qwen4-35B-A3B).
+
+#### vLLM
+
+```sh
+docker run --gpus all --shm-size 16g -p 8000:8000 \
+    -v ~/.cache/huggingface:/root/.cache/huggingface \
+    -e HF_TOKEN \
+    vllm/vllm-openai:qwen4 \
+    --model Qwen/Qwen4-35B-A3B \
+    --trust-remote-code \
+    --max-model-len auto \
+    --kv-cache-dtype nvfp4 \
+    --attention-config.indexer_kv_dtype fp8 \
+    --enable-auto-tool-choice \
+    --tool-call-parser qwen4 \
+    --reasoning-parser qwen4 \
+    --speculative-config '{"method": "mtp", "num_speculative_tokens": 2, "index_share_for_mtp_iteration": true}'
+```
+
+In our benchmarks with this setup, a single request generates \~330 tokens per second (\~90 ms to first token), and the server sustains \~2,660 output tokens per second across 64 concurrent requests.
+
+#### SGLang
+
+```sh
+docker run --gpus all --shm-size 16g -p 30000:30000 \
+    -v ~/.cache/huggingface:/root/.cache/huggingface \
+    -e HF_TOKEN \
+    lmsysorg/sglang:qwen4 \
+    python3 -m sglang.launch_server \
+    --model-path Qwen/Qwen4-35B-A3B \
+    --host 0.0.0.0 \
+    --port 30000 \
+    --trust-remote-code \
+    --qsa-indexer-dtype fp8_e4m3 \
+    --linear-attn-prefill-backend flashinfer \
+    --linear-attn-decode-backend flashinfer \
+    --linear-attn-verify-backend triton \
+    --mamba-ssm-dtype bfloat16 \
+    --tool-call-parser qwen4 \
+    --reasoning-parser qwen4 \
+    --speculative-algorithm NEXTN \
+    --speculative-num-steps 2 \
+    --speculative-eagle-topk 1 \
+    --speculative-num-draft-tokens 3
+```
+
+In our benchmarks with this setup, a single request generates \~260 tokens per second (\~80 ms to first token), and the server sustains \~2,180 output tokens per second across 64 concurrent requests.
+
+Both servers expose an OpenAI-compatible API, so you can send Chat Completions requests with text, image, or video inputs, and adjust the reasoning effort (`xhigh`, `high`, `low`, or `off`) via `chat_template_kwargs` (use port 30000 for SGLang):
+
+```sh
+curl http://localhost:8000/v1/chat/completions \
+    -H "Content-Type: application/json" \
+    -d '{
+        "model": "Qwen/Qwen4-35B-A3B",
+        "messages": [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": "What do you see in this image?"},
+                    {"type": "image_url", "image_url": {"url": "https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/transformers/rabbit.png"}}
+                ]
+            }
+        ],
+        "max_tokens": 1024,
+        "chat_template_kwargs": {"reasoning_effort": "low"}
+    }'
+```
 
 ## **Reinforcement Learning of Qwen 4 for cyber defense with TRL**
 
@@ -331,6 +400,202 @@ Qwen picked up the frontend-slides skill and asked us follow-up questions about 
 We asked Qwen4-35B-A3B to generate a scenery of a cinematic flight over mountains and clouds with no skills. You can find the prompt in the traces.
 
 <video controls playsinline preload="metadata" src="https://huggingface.co/buckets/huggingface-projects/qwen-release-assets/resolve/flight.mp4"></video>
+
+## Cloud Deployments
+
+### AWS SageMaker AI
+
+Qwen4-35B-A3B can be deployed on Amazon SageMaker AI with the Hugging Face vLLM container for SageMaker (`public.ecr.aws/huggingface/huggingface/hubcap:vllm-qwen4`), which reads the vLLM arguments from `SM_VLLM_*` environment variables. As SageMaker AI only pulls images from a private Amazon ECR repository, create a pull through cache rule for Amazon ECR Public (once per region), and cache the image in your account:
+
+```shell
+aws ecr create-pull-through-cache-rule \
+    --ecr-repository-prefix ecr-public \
+    --upstream-registry-url public.ecr.aws \
+    --region us-east-1
+
+aws ecr batch-get-image \
+    --repository-name ecr-public/huggingface/huggingface/hubcap \
+    --image-ids imageTag=vllm-qwen4 \
+    --region us-east-1
+```
+
+Caching the image takes a few minutes, and requires permissions to create Amazon ECR repositories and pull through cache rules.
+
+The recipe below serves the FP8 checkpoint on an `ml.p5.4xlarge` instance (1 x NVIDIA H100 80GB), with LMCache disabled as the hybrid attention layers of Qwen4-35B-A3B aren't supported by it:
+
+```python
+import json
+import os
+
+import boto3
+
+region = "us-east-1"
+name = "qwen4-35b-a3b"
+
+sagemaker = boto3.client("sagemaker", region_name=region)
+account_id = boto3.client("sts").get_caller_identity()["Account"]
+
+sagemaker.create_model(
+    ModelName=name,
+    ExecutionRoleArn=os.getenv("SAGEMAKER_ROLE_ARN"),
+    PrimaryContainer={
+        "Image": f"{account_id}.dkr.ecr.{region}.amazonaws.com/ecr-public/huggingface/huggingface/hubcap:vllm-qwen4",
+        "Environment": {
+            "HF_ENABLE_LMCACHE": "0",
+            "SM_VLLM_MODEL": "Qwen/Qwen4-35B-A3B-FP8",
+            "SM_VLLM_TRUST_REMOTE_CODE": "true",
+            "SM_VLLM_MAX_MODEL_LEN": "auto",
+            "SM_VLLM_KV_CACHE_DTYPE": "nvfp4",
+            "SM_VLLM_ENABLE_AUTO_TOOL_CHOICE": "true",
+            "SM_VLLM_TOOL_CALL_PARSER": "qwen4",
+            "SM_VLLM_REASONING_PARSER": "qwen4",
+            "SM_VLLM_SPECULATIVE_CONFIG": json.dumps({"method": "mtp", "num_speculative_tokens": 2, "index_share_for_mtp_iteration": True}),
+        },
+    },
+)
+
+sagemaker.create_endpoint_config(
+    EndpointConfigName=name,
+    ProductionVariants=[
+        {
+            "VariantName": "AllTraffic",
+            "ModelName": name,
+            "InstanceType": "ml.p5.4xlarge",
+            "InitialInstanceCount": 1,
+            "ContainerStartupHealthCheckTimeoutInSeconds": 1800,
+        }
+    ],
+)
+
+sagemaker.create_endpoint(EndpointName=name, EndpointConfigName=name)
+sagemaker.get_waiter("endpoint_in_service").wait(EndpointName=name)
+```
+
+### Google Cloud
+
+You can deploy Qwen4-35B-A3B on [Gemini Enterprise Agent Platform](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/open-models/vllm/use-vllm) (formerly Vertex AI) with the [Hugging Face vLLM container for Google Cloud](https://github.com/huggingface/gcloud-containers). The recipe below runs the vLLM setup above on an `a3-highgpu-2g` instance (2 x NVIDIA H100 80GB).
+
+```shell
+pip install google-cloud-aiplatform openai --upgrade
+```
+
+```python
+import os
+
+from google.cloud import aiplatform
+
+aiplatform.init(project=os.getenv("PROJECT_ID"), location="us-central1")
+
+model = aiplatform.Model.upload(
+    display_name="qwen4-35b-a3b",
+    serving_container_image_uri="us-docker.pkg.dev/huggingface-public/containers/vllm:qwen4",
+    serving_container_args=[
+        "--model=Qwen/Qwen4-35B-A3B",
+        "--trust-remote-code",
+        "--max-model-len=auto",
+        "--kv-cache-dtype=nvfp4",
+        "--attention-config.indexer_kv_dtype=fp8",
+        "--enable-auto-tool-choice",
+        "--tool-call-parser=qwen4",
+        "--reasoning-parser=qwen4",
+        '--speculative-config={"method": "mtp", "num_speculative_tokens": 2, "index_share_for_mtp_iteration": true}',
+        "--tensor-parallel-size=2",
+    ],
+    serving_container_invoke_route_prefix="/*",
+    serving_container_shared_memory_size_mb=192 * 1024,  # weights are downloaded to /dev/shm
+    serving_container_deployment_timeout=3600,
+)
+
+endpoint = aiplatform.Endpoint.create(display_name="qwen4-35b-a3b", dedicated_endpoint_enabled=True)
+
+model.deploy(
+    endpoint=endpoint,
+    machine_type="a3-highgpu-2g",
+    accelerator_type="NVIDIA_H100_80GB",
+    accelerator_count=2,
+    deploy_request_timeout=3600,
+)
+```
+
+Once deployed, send OpenAI-compatible requests to the dedicated endpoint:
+
+```python
+import google.auth
+from google.auth.transport.requests import Request
+from openai import OpenAI
+
+credentials, _ = google.auth.default(scopes=["https://www.googleapis.com/auth/cloud-platform"])
+credentials.refresh(Request())
+
+client = OpenAI(
+    base_url=f"https://{endpoint.dedicated_endpoint_dns}/v1/{endpoint.resource_name}/invoke/v1",
+    api_key=credentials.token,
+)
+
+response = client.chat.completions.create(
+    model="Qwen/Qwen4-35B-A3B",
+    messages=[
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": "What do you see in this image?"},
+                {"type": "image_url", "image_url": {"url": "https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/transformers/rabbit.png"}},
+            ],
+        }
+    ],
+    max_tokens=1024,
+    extra_body={"chat_template_kwargs": {"reasoning_effort": "low"}},
+)
+print(response.choices[0].message.content)
+```
+
+When you're done, delete the resources with `endpoint.delete(force=True)` and `model.delete()` to stop paying for the instance.
+
+### Inference Endpoints
+
+Both Qwen4-35B-A3B and Qwen4-35B-A3B-FP8 are available in the [Inference Endpoints Catalog](https://endpoints.huggingface.co/catalog), so you can deploy either with a tested vLLM recipe on 1 x NVIDIA H200 141GB with the `hf` CLI:
+
+```shell
+pip install huggingface_hub openai --upgrade
+hf endpoints catalog deploy --repo Qwen/Qwen4-35B-A3B --name qwen4-35b-a3b
+```
+
+To deploy the FP8 checkpoint instead, use `--repo Qwen/Qwen4-35B-A3B-FP8`. Run `hf endpoints catalog ls` to list the other recipes, such as 2 x NVIDIA H200 141GB, and deploy one with `--recipe`. Once the endpoint is running, send OpenAI-compatible requests to it:
+
+```python
+from huggingface_hub import get_inference_endpoint, get_token
+from openai import OpenAI
+
+endpoint = get_inference_endpoint("qwen4-35b-a3b").wait()
+client = OpenAI(base_url=f"{endpoint.url}/v1", api_key=get_token())
+
+response = client.chat.completions.create(
+    model="Qwen/Qwen4-35B-A3B",
+    messages=[{"role": "user", "content": "Explain sparse attention like I am 5"}],
+    max_tokens=1024,
+    extra_body={"chat_template_kwargs": {"reasoning_effort": "low"}},
+)
+print(response.choices[0].message.content)
+```
+
+When you're done, delete the endpoint with `hf endpoints delete qwen4-35b-a3b`.
+
+### Dell Enterprise Hub
+
+Qwen4-35B-A3B is available on the [Dell Enterprise Hub](https://dell.huggingface.co/authenticated/models/Qwen/Qwen4-35B-A3B), with optimized recipes for Dell AI Servers. Note that unlike the options above, this is an on-premises deployment rather than a managed cloud offering, so you need to own or have access to a Dell AI Server. To deploy it, install the `dell-ai` CLI:
+
+```sh
+pip install dell-ai && dell-ai login
+```
+
+And use it to deploy Qwen4-35B-A3B on e.g., a Dell PowerEdge XE9680 with NVIDIA H200:
+
+```sh
+dell-ai models deploy --model-id Qwen/Qwen4-35B-A3B \
+    --engine docker \
+    --platform-id xe9680-nvidia-h200 \
+    --gpus 1
+```
 
 ## **Wrapping Up**
 
