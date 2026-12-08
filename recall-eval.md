@@ -15,7 +15,7 @@ So we built [`huggingface/recall-eval`](https://huggingface.co/datasets/huggingf
 
 ## Six sets of coding-agent and chat transcripts in three languages
 
-`recall-eval` holds 676 questions across six sets in English, Chinese and Portuguese:
+The `recall-eval` dataset holds 676 questions across six sets in English, Chinese and Portuguese:
 
 | Set | Questions | Sessions | Messages | What the sessions are |
 |---|---|---:|---:|---|
