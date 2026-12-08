@@ -11,7 +11,7 @@ Memory tools for coding agents have multiplied over the past year, each promisin
 
 Real coding conversations look nothing like chat. Most of a transcript is tool calls, file reads, command output, diffs and dead ends. When you ask weeks later why a design changed or what a test run showed, your question rarely shares phrasing with the message that settled it.
 
-While building [funes](https://github.com/huggingface/funes), we put together a set of questions over real coding transcripts to measure whether changes to its retrieval actually helped. Until now, that benchmark depended on funes's own index format and turn numbering, so nobody else could use it. [`huggingface/recall-eval`](https://huggingface.co/datasets/huggingface/recall-eval) turns it into a standalone dataset on the Hub: standard [session traces](https://huggingface.co/docs/hub/en/session-traces-format) in Parquet, message-level ground truth, a zero-dependency scorer and a one-command baseline, so any memory tool can be run and scored on the same footing.
+We are releasing [`huggingface/recall-eval`](https://huggingface.co/datasets/huggingface/recall-eval), a dataset for measuring how well memory tools find answers in real coding transcripts. We built it while improving [funes](https://github.com/huggingface/funes), our memory tool for coding agents, which we [introduced in September](https://huggingface.co/blog/funes). The dataset includes standard [session traces](https://huggingface.co/docs/hub/en/session-traces-format) in Parquet, message-level ground truth, a zero-dependency scorer and a one-command baseline, so anyone can evaluate their own memory tool.
 
 ## Six sets of coding-agent and chat transcripts in three languages
 
@@ -95,7 +95,7 @@ Swapping in other cross-encoders with `uv run baseline.py --rerankers` improves 
 
 [funes](https://github.com/huggingface/funes) is the open-source memory tool we built for coding agents: it indexes transcripts locally into a Lance dataset and gives your agents a `recall` tool that returns verbatim passages with exact provenance. Even though funes runs that same compact 150M `gte-reranker-modernbert-base` reranker locally (rather than a 600M multilingual reranker), changing what gets indexed, retrieved and shown pushes recall well past the single-message ceiling.
 
-Fair warning: since we wrote these questions to make funes better in the first place, it is definitely playing at home here! All the runs and scripts are open in [`dacorvo/funes-recall-eval`](https://huggingface.co/datasets/dacorvo/funes-recall-eval). Here is how [`funes 1.14.0`](https://github.com/huggingface/funes/releases/tag/v1.14.0) does across the six sets:
+Fair warning: funes was tuned on this dataset, so it is definitely playing at home here! All the runs and scripts are open in [`dacorvo/funes-recall-eval`](https://huggingface.co/datasets/dacorvo/funes-recall-eval). Here is how [`funes 1.14.0`](https://github.com/huggingface/funes/releases/tag/v1.14.0) does across the six sets:
 
 <figure class="image text-center">
   <img class="mx-auto" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/recall-eval/funes-vs-baseline.svg" alt="Comparison of BM25, reranked BM25, and funes 1.14.0 across all six sets on found@8, MRR, and median reply size: funes reaches 82 to 92 percent found@8 on the four coding-agent sets and 98 to 99 percent on sharegpt." width="95%">
