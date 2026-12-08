@@ -262,17 +262,21 @@ To run the examples in this post on EC2, launch a Trainium2 (`trn2`) or Trainium
 
 ### Amazon SageMaker AI
 
-For managed training jobs and real-time endpoints, use the Hugging Face PyTorch Neuron Deep Learning Containers (DLCs). The training and inference images below use PyTorch 2.14.0, Transformers 5.22.2, and Neuron SDK 2.33.0. [AWS DLC catalog](https://aws.github.io/deep-learning-containers/reference/available_images/#huggingface-pytorch-training-neuronx)
+Starting with the **PyTorch 2.14.0** release (Transformers 5.22.2 and Neuron SDK 2.33.0), the Hugging Face PyTorch Neuron training and inference DLCs for SageMaker ship with TorchNeuron, the native `torch-neuronx` backend for Trainium. Earlier versions of these DLCs used the PyTorch/XLA stack through Optimum Neuron. With the new images, you can run Hugging Face models directly on the `neuron` device, debug in eager mode, and use `torch.compile`. For distributed training, you can use standard PyTorch APIs for FSDP and tensor parallelism. [AWS DLC catalog](https://aws.github.io/deep-learning-containers/reference/available_images/#huggingface-pytorch-training-neuronx) · [TorchNeuron release notes](https://github.com/aws-neuron/torch-neuronx/blob/main/release-notes/2.33.0.md)
 
-- **Training.** Pass the training image URI as `training_image` to the SageMaker SDK's `ModelTrainer`, and provide your script and its dependencies. Choose a supported Trainium2 instance such as `ml.trn2.48xlarge` and save the final model and tokenizer to `SM_MODEL_DIR` so SageMaker uploads them to Amazon S3. [SageMaker training guide](https://huggingface.co/docs/sagemaker/main/en/tutorials/sagemaker-sdk/training-sagemaker-sdk)
-- **Inference.** Pass the inference image URI as `image_uri` to `ModelBuilder` and deploy to a real-time endpoint on a supported Trainium2 instance. To adapt the TorchNeuron generation example above for an endpoint, package your model loading and prediction logic in `code/inference.py` alongside your model artifacts. [SageMaker deployment guide](https://huggingface.co/docs/sagemaker/tutorials/sagemaker-sdk/deploy-sagemaker-sdk#user-defined-code-and-modules)
+**Training.** Use the training DLC for a managed SageMaker training job. Pass the image URI as `training_image` to `ModelTrainer` and provide your training script. The image includes Transformers, Accelerate, PEFT, and TRL, so you can start with the `SFTTrainer` example above. Choose a supported Trainium2 instance such as `ml.trn2.48xlarge` and save your model and tokenizer to `SM_MODEL_DIR` for SageMaker to upload to Amazon S3. [SageMaker training guide](https://huggingface.co/docs/sagemaker/main/en/tutorials/sagemaker-sdk/training-sagemaker-sdk)
 
-```sh
-TRAINING_IMAGE=763104351884.dkr.ecr.us-west-2.amazonaws.com/huggingface-pytorch-training-neuronx:2.14.0-transformers5.22.2-neuronx-py314-sdk2.33.0-ubuntu26.04-v1.0
-INFERENCE_IMAGE=763104351884.dkr.ecr.us-west-2.amazonaws.com/huggingface-pytorch-inference-neuronx:2.14.0-transformers5.22.2-neuronx-py314-sdk2.33.0-ubuntu26.04-v1.0
+```text
+763104351884.dkr.ecr.<region>.amazonaws.com/huggingface-pytorch-training-neuronx:2.14.0-transformers5.22.2-neuronx-py314-sdk2.33.0-ubuntu26.04-v1.0
 ```
 
-These example URIs use `us-west-2`. If you deploy in another region, use the ECR account ID and region for your SageMaker job or endpoint, and check availability of the image and instance type there. [AWS DLC region reference](https://aws.github.io/deep-learning-containers/reference/region_availability/)
+**Inference.** Use the inference DLC for a SageMaker real-time endpoint. Pass the image URI as `image_uri` to `HuggingFaceModel`. The image uses `hf-serve` to load supported models from the Hub via `HF_MODEL_ID` and `HF_TASK`, for example with `HF_TASK=text-generation`. To run your own model-loading and prediction logic, package it as `code/handler.py` in your model archive and set `HF_TRUST_REMOTE_CODE=true` to enable the handler you supplied. [SageMaker Neuron hosting examples](https://github.com/aws/deep-learning-containers/blob/474ede8776a5e246d9a2174fe3d4b7be969e4904/test/sagemaker_tests/huggingface/inference/integration/sagemaker/test_neuronx_native_hosting.py)
+
+```text
+763104351884.dkr.ecr.<region>.amazonaws.com/huggingface-pytorch-inference-neuronx:2.14.0-transformers5.22.2-neuronx-py314-sdk2.33.0-ubuntu26.04-v1.0
+```
+
+Replace `<region>` with the AWS Region for your training job or endpoint. Check the [AWS DLC region reference](https://aws.github.io/deep-learning-containers/reference/region_availability/) for the ECR account ID in that region.
 
 ## Acknowledgments
 
