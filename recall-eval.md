@@ -39,7 +39,7 @@ The traces for `funes-memory`, `sharegpt` and `swe-chat` ship directly in the re
 
 ## Questions that don't give away the answer
 
-Each question in a `questions*.jsonl` file asks about one concrete thing from past work and points to the exact messages containing the answer. Here is the first entry in `thomasmustier-pi-sessions/questions.jsonl`:
+Each question in a `questions*.jsonl` file asks about one concrete thing from past work and points to the exact messages containing the answer. On the coding-agent sets, its `kind` is a `decision` the user stated, an `investigation` the user asked for, or the `verdict` of a test, build or benchmark. Here is the first entry in `thomasmustier-pi-sessions/questions.jsonl`:
 
 ```json
 {
