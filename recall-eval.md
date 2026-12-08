@@ -7,9 +7,9 @@ authors:
 
 # Can Your Agent's Memory Find the Answer? Introducing recall-eval
 
-Coding agents are goldfish, and memory tools keep them consistent between sessions. The trigger to reach for a memory is, however, ultimately human intent, and it is rarely expressed in the exact terms used when the memory was stored. The human mind works on concepts and not on literal expressions.
+Coding agents are goldfish, and memory tools keep them consistent between sessions. But the trigger to reach for a memory is ultimately human intent, and it is rarely expressed in the exact terms used when the memory was stored: the human mind works on concepts and not on literal expressions.
 
-This is where [LongMemEval](https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned) was not a good fit while we were improving [funes](https://huggingface.co/blog/funes), our memory tool for coding agents. The questions mostly reused the wording of the messages containing the answers.
+This is why [LongMemEval](https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned) was not a good fit while we were improving [funes](https://huggingface.co/blog/funes), our memory tool for coding agents: the questions mostly reused the wording of the messages containing the answers.
 
 So we built [`huggingface/recall-eval`](https://huggingface.co/datasets/huggingface/recall-eval), a dataset for measuring how well memory tools find answers in real coding-agent transcripts. The dataset includes standard [session traces](https://huggingface.co/docs/hub/en/session-traces-format) in Parquet, message-level ground truth, a zero-dependency scorer and a [baseline memory tool](#validating-recall-eval-with-a-one-command-baseline), so anyone can evaluate their own solution.
 
@@ -39,7 +39,9 @@ The traces for `funes-memory`, `sharegpt` and `swe-chat` ship directly in the re
 
 ## Questions that don't give away the answer
 
-Each question in a `questions*.jsonl` file asks about one concrete thing from past work and points to the exact messages containing the answer. On the coding-agent sets, its `kind` is a `decision` the user stated, an `investigation` the user asked for, or the `verdict` of a test, build or benchmark. Here is the first entry in `thomasmustier-pi-sessions/questions.jsonl`:
+Each question in a `questions*.jsonl` file asks about one concrete thing from past work and points to the exact messages containing the answer. On the coding-agent sets, its `kind` is a `decision` the user stated, an `investigation` the user asked for, or the `verdict` of a test, build or benchmark.
+
+Here is the first entry in `thomasmustier-pi-sessions/questions.jsonl`:
 
 ```json
 {
