@@ -13,7 +13,7 @@ Real coding conversations look nothing like chat. Most of a transcript is tool c
 
 While building [funes](https://github.com/huggingface/funes), we put together a set of questions over real coding transcripts to measure whether changes to its retrieval actually helped. Until now, that benchmark depended on funes's own index format and turn numbering, so nobody else could use it. [`huggingface/recall-eval`](https://huggingface.co/datasets/huggingface/recall-eval) turns it into a standalone dataset on the Hub: standard [session traces](https://huggingface.co/docs/hub/en/session-traces-format) in Parquet, message-level ground truth, a zero-dependency scorer and a one-command baseline, so any memory tool can be run and scored on the same footing.
 
-## Six sets, three languages
+## Six sets of coding-agent and chat transcripts in three languages
 
 `recall-eval` holds 676 questions across six sets in English, Chinese and Portuguese:
 
@@ -52,7 +52,7 @@ To keep retrieval from reducing to a `grep` check, every question follows strict
 
 In real projects, an answer is often repeated later in a summary, a commit message, or a follow-up conversation. `gold` lists the primary answering message first and includes those restatements after it, each identified by its `session_id` and zero-based `message` index, so a tool gets credit whichever valid statement of the answer it returns.
 
-## Scoring a memory tool
+## How to score your memory tool on recall-eval
 
 Evaluating a tool on a set takes four steps:
 
@@ -114,7 +114,7 @@ To see what each piece contributes, we also scored four builds of `funes 1.14.0`
 - **Local cross-encoder reranking.** Once hybrid search has filled the 30-candidate pool, reranking it locally with `gte-reranker-modernbert-base` lifts `found@8` on every set by 1 to 11 points and raises `hit@1` on five of the six sets (from 26% to 48% on `funes-memory` and from 18% to 49% on English `sharegpt`).
 - **Equal pool shares per block type.** When every block competes in a single pool, `tool_result` chunks crowd out dialogue before the reranker runs. Running the hybrid search once per block type (`text`, `thinking`, `tool_use` and `tool_result`) and giving each an equal share of the pool adds 4 to 6 points of `found@8` on `funes-memory` and `thomasmustier-pi-sessions`, with negligible change on `swe-chat` and zero change on text-only `sharegpt`.
 
-### Try the benchmark, or try funes
+## Try recall-eval on your memory tool, or try funes
 
 If you are building a memory layer for coding agents, clone [`huggingface/recall-eval`](https://huggingface.co/datasets/huggingface/recall-eval), point your driver at its session lists and run `score.py` on your hits.
 
