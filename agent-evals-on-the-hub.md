@@ -7,7 +7,7 @@ authors:
 
 # Evaluating agents on the Hub: a benchmark run with no machine of your own
 
-TDLR: Agents can now be evaluated on realistic, long-running benchmarks entirely on the Hugging Face Hub. We evaluated nine open models, from [Kimi-K3.1-Pro](https://huggingface.co/moonshotai/Kimi-K3.1-Pro) to [Hy4-flash](https://huggingface.co/tencent/Hy4-flash), on Google's [Physical-Engineering's Last Exam (PLE)](https://huggingface.co/datasets/google/physical-engineerings-last-exam). All pieces, from sandboxing to traces, ran on HF's infrastructure (sandboxes for all but one model). Code is [here](https://github.com/NielsRogge/harbor-hf-jobs).
+TDLR: Agents can now be evaluated on realistic, long-running benchmarks entirely on the Hugging Face Hub. We evaluated nine open models, from [Kimi-K3.1-Pro](https://huggingface.co/moonshotai/Kimi-K3.1-Pro) to [Hy4-flash](https://huggingface.co/tencent/Hy4-flash), on Google's [Physical-Engineering's Last Exam (PLE)](https://huggingface.co/datasets/google/physical-engineerings-last-exam). All pieces, from sandboxing to traces, ran on HF's infrastructure. Code is [here](https://github.com/NielsRogge/harbor-hf-jobs).
 
 AI benchmarks are no longer a prompt and an answer. Each task is a [container](https://www.docker.com/resources/what-container/) holding a whole project, sometimes with several apps running inside it. A [harness](https://en.wikipedia.org/wiki/Agent_harness) drives the model through tens or hundreds of tool calls, and grading may need a container of its own plus an [LLM judge](https://en.wikipedia.org/wiki/LLM-as-a-Judge). Running all of this usually takes a workstation with Docker, a handful of API keys, and a laptop that has to stay awake for a day.
 
@@ -134,7 +134,7 @@ Each score is a mean over the 29 dev tasks of each task's mean reward over 3 att
 | | primeintellect | terminus-2 | 0.157 | 0.285 | 0.067 |
 | [Hy4-flash](https://huggingface.co/tencent/Hy4-flash) | deepinfra | terminus-2 | 0.172 | 0.234 | 0.128 |
 
-\* Ergo's sandboxes ran on a different provider, with the same tasks, graders, judge and harness settings. Ergo takes no image input on any provider, so it scored 0 on every attempt at the four drawing-heavy tasks, and in its Codex run the images Codex attaches were replaced by a note saying the model reads text only.
+\* Ergo takes no image input on any provider, so it scored 0 on every attempt at the four drawing-heavy tasks, and in its Codex run the images Codex attaches were replaced by a note saying the model reads text only.
 
 terminus-2 ran with a 150-turn cap and without image input, so it can't look at the drawings and floor plans that some tasks depend on; Codex is version 0.162.1 with reasoning effort `high`, the model's reasoning passed back between turns, and the 6-hour task limit. GLM-5.3-Flash with terminus-2 ran on dataset revision `e0c21fa`, before the dataset was re-published; every other run used `9ca4de8`. The two tasks that differ between the revisions (`data-hall-mep-routing` and `data-hall-mep-routing-offset`) scored 0 in every run except two Codex runs on the second: GLM-5.3-Flash got 0.14, and one Kimi-K3.1-Pro attempt got 0.674, the first high score of any model on that task. The aggregate results of every run are public in [OpenEvals/ple-harbor-results](https://huggingface.co/datasets/OpenEvals/ple-harbor-results), and they're shown on the PLE leaderboard as community results from open pull requests on the model repos; the traces stay private because they contain task data.
 
