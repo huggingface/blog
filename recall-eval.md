@@ -32,7 +32,7 @@ The traces for `funes-memory`, `sharegpt` and `swe-chat` ship directly in the re
 
 ## Questions that don't give away the answer
 
-Each question in a `questions*.jsonl` file asks about one concrete thing and points to the exact messages that answer it. Here is the first entry in `thomasmustier-pi-sessions/questions.jsonl`:
+Each question in a `questions*.jsonl` file asks about one concrete thing from past work and points to the exact messages containing the answer. Here is the first entry in `thomasmustier-pi-sessions/questions.jsonl`:
 
 ```json
 {
@@ -48,15 +48,15 @@ Each question in a `questions*.jsonl` file asks about one concrete thing and poi
 
 Message 341 (`quote` shows its first 300 characters) never mentions `pine-of-glass`, `PR #108`, `clickable`, `defensiveness` or `verbosity`: those sit earlier in the conversation, separated from the finding by 16 tool-call and tool-result messages.
 
-To keep retrieval from reducing to a `grep` check, every question follows strict wording rules. It is written the way someone would ask weeks later, not in the first person. It names its subject, carries none of the answer, and shares no run of four words (or six Han characters) with its first gold message.
+Every question follows wording rules that limit literal overlap with the messages containing the answer. It is written the way someone would ask weeks later, names its subject explicitly, and avoids first-person references. It carries none of the answer and shares no run of four words (or six Han characters) with the first message listed in `gold`.
 
-In real projects, an answer is often repeated later in a summary, a commit message, or a follow-up conversation. `gold` lists the primary answering message first and includes those restatements after it, each identified by its `session_id` and zero-based `message` index, so a tool gets credit whichever valid statement of the answer it returns.
+In real projects, an answer is often repeated later in a summary, a commit message, or a follow-up conversation. `gold` lists the primary message containing the answer first and includes those restatements after it, each identified by its `session_id` and zero-based `message` index, so a tool gets credit whichever valid statement of the answer it returns.
 
 ## How to score your memory tool on recall-eval
 
-Evaluating a tool on a set takes four steps:
+Evaluating a memory tool on a set takes four steps:
 
-1. **Ingest** the exact conversations listed in the set's `sessions*.jsonl` file.
+1. **Ingest** the exact transcripts listed in the set's `sessions*.jsonl` file.
 2. **Ask** each question once, verbatim, in the set's language.
 3. **Map** each returned hit to the messages it actually shows, and write one JSON line per question with the full reply length in characters:
 
@@ -70,7 +70,7 @@ Evaluating a tool on a set takes four steps:
 python3 score.py thomasmustier-pi-sessions/questions.jsonl hits.jsonl
 ```
 
-A question counts as found when one of the first 8 hits shows a gold message (`found@8`). The scorer also reports `hit@1`, `hit@5` and `MRR`, alongside the **median reply size (`reply chars p50`)**. Without reply size next to recall, a tool could inflate `found@8` simply by dumping whole transcripts into the agent's context.
+An answer counts as found when one of the first 8 hits shows a message listed in `gold` (`found@8`). The scorer also reports `hit@1`, `hit@5` and `MRR`, alongside the **median reply size (`reply chars p50`)**. Without reply size next to recall, a tool could inflate `found@8` simply by dumping whole transcripts into the agent's context.
 
 ## Validating recall-eval with a one-command baseline
 
@@ -83,11 +83,11 @@ uv run baseline.py
 ```
 
 <figure class="image text-center">
-  <img class="mx-auto" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/recall-eval/baseline-ceiling.svg" alt="Horizontal chart of the recall-eval baseline across all six sets: on sharegpt chat, BM25 and cross-encoder reranking reach 96 percent found@8 against a 97 percent top-30 ceiling, while on coding transcripts 19 to 33 percent of questions never appear in BM25's top 30." width="95%">
+  <img class="mx-auto" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/recall-eval/baseline-ceiling.svg" alt="Horizontal chart of the recall-eval baseline across all six sets: on sharegpt chat, BM25 and cross-encoder reranking reach 96 percent found@8 against a 97 percent top-30 ceiling, while on coding transcripts BM25's top 30 contains no message with the answer for 19 to 33 percent of questions." width="95%">
   <figcaption>Single-message BM25 and cross-encoder reranking across the six sets.</figcaption>
 </figure>
 
-The split between chat and coding transcripts shows up right away. On `sharegpt`, 97% of answers already sit in BM25's top 30, and reranking puts 96% in the top 8. On coding transcripts, 19% to 33% of questions never even reach BM25's top 30, out of reach before any reranker runs.
+The split between chat and coding transcripts shows up right away. BM25's top 30 messages contain an answer for 97% of `sharegpt` questions, and reranking puts an answer in the top 8 for 96%. On coding transcripts, 19% to 33% of questions have no message containing the answer in BM25's top 30, so the reranker never sees it.
 
 Swapping in other cross-encoders with `uv run baseline.py --rerankers` improves ranking order without breaking that ceiling. Across the five open rerankers compared in the [dataset card](https://huggingface.co/datasets/huggingface/recall-eval) (from 23M [`ms-marco-MiniLM-L6-v2`](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2) and 278M [`bge-reranker-base`](https://huggingface.co/BAAI/bge-reranker-base) up to 600M [`Qwen3-Reranker-0.6B`](https://huggingface.co/Qwen/Qwen3-Reranker-0.6B)), `Qwen3-Reranker-0.6B` (0.527 mean MRR) and `bge-reranker-v2-m3` (0.524) lead overall thanks to the Chinese and Portuguese sets, while 150M [`gte-reranker-modernbert-base`](https://huggingface.co/Alibaba-NLP/gte-reranker-modernbert-base) leads on English `funes-memory` (0.398). Yet none of the five ever passes 58% `found@8` on `funes-memory`: better reranking over whole messages cannot recover what BM25 missed.
 
@@ -109,16 +109,16 @@ To see what each piece contributes, we also scored four builds of `funes 1.14.0`
   <figcaption>What exchange framing, cross-encoder reranking and block-type pool shares each add on <code>funes 1.14.0</code>.</figcaption>
 </figure>
 
-- **Hybrid semantic and lexical search.** Instead of running BM25 on whole messages, funes chunks each block and fuses dense search ([`bge-small-en-v1.5`](https://huggingface.co/BAAI/bge-small-en-v1.5), or [`multilingual-e5-small`](https://huggingface.co/intfloat/multilingual-e5-small) when `--multilingual` is set) with BM25 to fill its 30-candidate pool. That brings in passages that share no keywords with the question: even with the reranker turned off, funes (with exchange framing) already reaches 71% to 86% `found@8` on the four coding-agent sets.
-- **Framing each hit by its exchange.** In a coding conversation, search often matches the discussion or check leading up to a decision rather than the short user reply ("go with the second option") or closing summary that settled it. Attaching the prompt that opened the exchange, the assistant's closing reply, and the next prompt adds 15 to 30 points of `found@8` on the coding-agent sets (versus at most 1 point on `sharegpt`), while keeping median replies between 7.8k and 19.4k characters.
+- **Hybrid semantic and lexical search.** Instead of running BM25 on whole messages, funes chunks each block and fuses dense search ([`bge-small-en-v1.5`](https://huggingface.co/BAAI/bge-small-en-v1.5), or [`multilingual-e5-small`](https://huggingface.co/intfloat/multilingual-e5-small) when `--multilingual` is set) with BM25 to fill its 30-candidate pool. That brings in passages that use different words for the same concepts: even with the reranker turned off, funes (with exchange framing) already reaches 71% to 86% `found@8` on the four coding-agent sets.
+- **Framing each hit by its exchange.** Search may match the discussion or checks leading up to a decision, while the message containing the answer is a short user reply ("go with the second option") or a closing summary. Attaching the prompt that opened the exchange, the assistant's closing reply, and the next prompt adds 15 to 30 points of `found@8` on the coding-agent sets (versus at most 1 point on `sharegpt`), while keeping median replies between 7.8k and 19.4k characters.
 - **Local cross-encoder reranking.** Once hybrid search has filled the 30-candidate pool, reranking it locally with `gte-reranker-modernbert-base` lifts `found@8` on every set by 1 to 11 points and raises `hit@1` on five of the six sets (from 26% to 48% on `funes-memory` and from 18% to 49% on English `sharegpt`).
 - **Equal pool shares per block type.** When every block competes in a single pool, `tool_result` chunks crowd out dialogue before the reranker runs. Running the hybrid search once per block type (`text`, `thinking`, `tool_use` and `tool_result`) and giving each an equal share of the pool adds 4 to 6 points of `found@8` on `funes-memory` and `thomasmustier-pi-sessions`, with negligible change on `swe-chat` and zero change on text-only `sharegpt`.
 
 ## Try recall-eval on your memory tool, or try funes
 
-If you are building a memory layer for coding agents, clone [`huggingface/recall-eval`](https://huggingface.co/datasets/huggingface/recall-eval), point your driver at its session lists and run `score.py` on your hits.
+If you are building a memory tool for coding agents, clone [`huggingface/recall-eval`](https://huggingface.co/datasets/huggingface/recall-eval), point your driver at its session lists and run `score.py` on your hits.
 
-If you want to give your own coding agents a verbatim memory across conversations and machines, `funes` is a single local binary with no account or API key required, and optional sync to a private Hugging Face dataset you own. As of `v1.14.0`, it runs natively on **Windows** alongside macOS and Linux, and **Google Antigravity** (`funes add agy`) joins **Claude Code**, **Codex**, **pi** and **Hermes** (`claude`, `codex`, `pi` and `agy` run on all three operating systems, `hermes` on macOS and Linux).
+If you want your own coding agents to recall past work across sessions and machines, `funes` is a single local binary with no account or API key required, and optional sync to a private Hugging Face dataset you own. As of `v1.14.0`, it runs natively on **Windows** alongside macOS and Linux, and **Google Antigravity** (`funes add agy`) joins **Claude Code**, **Codex**, **pi** and **Hermes** (`claude`, `codex`, `pi` and `agy` run on all three operating systems, `hermes` on macOS and Linux).
 
 On macOS and Linux:
 
