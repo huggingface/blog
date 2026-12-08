@@ -6121,3 +6121,10 @@
   tags:
     - security
     - announcement
+
+- local: color-speech
+  date: December 10, 2026
+  tags:
+    - audio
+    - case-studies
+    - open-source-collab
