@@ -7,9 +7,9 @@ authors:
 
 # Can Your Agent's Memory Find the Answer? Introducing recall-eval
 
-Coding agents are goldfish, and memory tools are required to maintain consistency between sessions. The trigger to reach for a memory is, however, ultimately human intent, and it is rarely expressed in the exact terms used when the memory was stored, because the human mind works on concepts and not on literal expressions.
+Coding agents are goldfish, and memory tools keep them consistent between sessions. The trigger to reach for a memory is, however, ultimately human intent, and it is rarely expressed in the exact terms used when the memory was stored. The human mind works on concepts and not on literal expressions.
 
-This is where [LongMemEval](https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned) disappointed us while we were improving [funes](https://huggingface.co/blog/funes), our memory tool for coding agents. The questions mostly reused the wording of the messages containing the answers.
+This is where [LongMemEval](https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned) was not a good fit while we were improving [funes](https://huggingface.co/blog/funes), our memory tool for coding agents. The questions mostly reused the wording of the messages containing the answers.
 
 So we built [`huggingface/recall-eval`](https://huggingface.co/datasets/huggingface/recall-eval), a dataset for measuring how well memory tools find answers in real coding-agent transcripts. The dataset includes standard [session traces](https://huggingface.co/docs/hub/en/session-traces-format) in Parquet, message-level ground truth, a zero-dependency scorer and a [baseline memory tool](#validating-recall-eval-with-a-one-command-baseline), so anyone can evaluate their own solution.
 
@@ -97,7 +97,7 @@ An answer counts as found when one of the first 8 hits shows a message listed in
 
 To validate the dataset and `score.py`, `recall-eval` ships a simple memory tool in `baseline.py`. It runs keyword search (BM25) over the transcripts, reranks the matches, and scores both versions. Those scores serve as a baseline for comparing your own results.
 
-The tool indexes each set's messages in SQLite's FTS5 full-text search (splitting runs of Chinese and Japanese characters into character pairs), scores BM25's top 8 messages, and then reranks BM25's top 30 messages with a cross-encoder, [`BAAI/bge-reranker-v2-m3`](https://huggingface.co/BAAI/bge-reranker-v2-m3) (reading up to 512 tokens of the question and message together).
+The tool indexes each set's messages in SQLite's FTS5 full-text search (splitting runs of Chinese and Japanese characters into character pairs) and scores BM25's top 8 messages. It then reranks BM25's top 30 messages with a cross-encoder, [`BAAI/bge-reranker-v2-m3`](https://huggingface.co/BAAI/bge-reranker-v2-m3) (reading up to 512 tokens of the question and message together).
 
 You can run the memory tool and score its results across all six sets in one command:
 
@@ -112,13 +112,13 @@ uv run baseline.py
 
 The split between chat and coding-agent transcripts shows up right away. BM25's top 30 messages contain an answer for 97% of `sharegpt` questions, and reranking puts an answer in the top 8 for 96%. On coding-agent transcripts, 19% to 33% of questions have no message containing the answer in BM25's top 30, so the reranker never sees it.
 
-Swapping in other cross-encoders with `uv run baseline.py --rerankers` improves ranking order without breaking that ceiling. Across the five open rerankers compared in the [dataset card](https://huggingface.co/datasets/huggingface/recall-eval) (from 23M [`ms-marco-MiniLM-L6-v2`](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2) and 278M [`bge-reranker-base`](https://huggingface.co/BAAI/bge-reranker-base) up to 600M [`Qwen3-Reranker-0.6B`](https://huggingface.co/Qwen/Qwen3-Reranker-0.6B)), `Qwen3-Reranker-0.6B` (0.527 mean MRR) and `bge-reranker-v2-m3` (0.524) lead overall thanks to the Chinese and Portuguese sets, while 150M [`gte-reranker-modernbert-base`](https://huggingface.co/Alibaba-NLP/gte-reranker-modernbert-base) leads on English `funes-memory` (0.398). Yet none of the five ever passes 58% `found@8` on `funes-memory`: better reranking over whole messages cannot recover what BM25 missed.
+Swapping in other cross-encoders with `uv run baseline.py --rerankers` improves ranking order without breaking that ceiling. Across the five open rerankers compared in the [dataset card](https://huggingface.co/datasets/huggingface/recall-eval) (from 23M [`ms-marco-MiniLM-L6-v2`](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2) and 278M [`bge-reranker-base`](https://huggingface.co/BAAI/bge-reranker-base) up to 600M [`Qwen3-Reranker-0.6B`](https://huggingface.co/Qwen/Qwen3-Reranker-0.6B)), `Qwen3-Reranker-0.6B` (0.527 mean MRR) and `bge-reranker-v2-m3` (0.524) lead overall thanks to the Chinese and Portuguese sets. The 150M [`gte-reranker-modernbert-base`](https://huggingface.co/Alibaba-NLP/gte-reranker-modernbert-base) leads on English `funes-memory` (0.398). Yet none of the five ever passes 58% `found@8` on `funes-memory`: better reranking over whole messages cannot recover what BM25 missed.
 
 ## Scoring funes on recall-eval
 
 [funes](https://github.com/huggingface/funes) is the open-source memory tool we built for coding agents: it indexes transcripts locally into a Lance dataset and gives your agents a `recall` tool that returns verbatim passages with exact provenance. Even though funes runs that same compact 150M `gte-reranker-modernbert-base` reranker locally (rather than a 600M multilingual reranker), changing what gets indexed, retrieved and shown pushes `found@8` well past the single-message ceiling.
 
-Fair warning: funes was tuned on this dataset, so it is definitely playing at home here! All the runs and scripts are open in [`dacorvo/funes-recall-eval`](https://huggingface.co/datasets/dacorvo/funes-recall-eval). Here is how [`funes 1.14.0`](https://github.com/huggingface/funes/releases/tag/v1.14.0) does across the six sets:
+Fair warning: funes was tuned on this dataset, so it is playing at home here. All the runs and scripts are open in [`dacorvo/funes-recall-eval`](https://huggingface.co/datasets/dacorvo/funes-recall-eval). Here is how [`funes 1.14.0`](https://github.com/huggingface/funes/releases/tag/v1.14.0) does across the six sets:
 
 <figure class="image text-center">
   <img class="mx-auto" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/recall-eval/funes-vs-baseline.svg" alt="Comparison of BM25, reranked BM25, and funes 1.14.0 across all six sets on found@8, MRR, and median reply size: funes reaches 82 to 92 percent found@8 on the four coding-agent sets and 98 to 99 percent on sharegpt." width="95%">
@@ -133,7 +133,7 @@ To see what each piece contributes, we also scored four builds of `funes 1.14.0`
 </figure>
 
 - **Hybrid semantic and keyword search.** Instead of running BM25 on whole messages, funes chunks each block and fuses semantic search ([`bge-small-en-v1.5`](https://huggingface.co/BAAI/bge-small-en-v1.5), or [`multilingual-e5-small`](https://huggingface.co/intfloat/multilingual-e5-small) when `--multilingual` is set) with BM25 to fill its 30-candidate pool. That brings in passages that use different words for the same concepts: even with the reranker turned off, funes (with exchange framing) already reaches 71% to 86% `found@8` on the four coding-agent sets.
-- **Framing each hit by its exchange.** Search may match the discussion or checks leading up to a decision, while the message containing the answer is a short user reply ("go with the second option") or a closing summary. Attaching the prompt that opened the exchange, the assistant's closing message, and the next prompt adds 15 to 30 points of `found@8` on the coding-agent sets (versus at most 1 point on `sharegpt`), while keeping the median reply size between 7.8k and 19.4k characters.
+- **Exchange framing.** Search may match the discussion or checks leading up to a decision, while the message containing the answer is a short user reply ("go with the second option") or a closing summary. Attaching the prompt that opened the exchange, the assistant's closing message, and the next prompt adds 15 to 30 points of `found@8` on the coding-agent sets (versus at most 1 point on `sharegpt`), while keeping the median reply size between 7.8k and 19.4k characters.
 - **Local cross-encoder reranking.** Once hybrid search has filled the 30-candidate pool, reranking it locally with `gte-reranker-modernbert-base` lifts `found@8` on every set by 1 to 11 points and raises `hit@1` on five of the six sets (from 26% to 48% on `funes-memory` and from 18% to 49% on English `sharegpt`).
 - **Equal pool shares per block type.** When every block competes in a single pool, `tool_result` chunks crowd out dialogue before the reranker runs. Running the hybrid search once per block type (`text`, `thinking`, `tool_use` and `tool_result`) and giving each an equal share of the pool adds 4 to 6 points of `found@8` on `funes-memory` and `thomasmustier-pi-sessions`, with negligible change on `swe-chat` and zero change on text-only `sharegpt`.
 
@@ -141,7 +141,7 @@ To see what each piece contributes, we also scored four builds of `funes 1.14.0`
 
 If you are building a memory tool for coding agents, clone [`huggingface/recall-eval`](https://huggingface.co/datasets/huggingface/recall-eval), point your tool at its session lists and run `score.py` on your hits.
 
-If you want your own coding agents to recall past work across sessions and machines, `funes` is a single local binary with no account or API key required, and optional sync to a private Hugging Face dataset you own. As of `v1.14.0`, it runs natively on Windows alongside macOS and Linux, and **Google Antigravity** (`funes add agy`) joins **Claude Code**, **Codex**, **pi** and **Hermes** (`claude`, `codex`, `pi` and `agy` run on all three operating systems, `hermes` on macOS and Linux).
+If you want your own coding agents to recall past work across sessions and machines, `funes` is a single local binary with no account or API key required, and optional sync to a private Hugging Face dataset you own. As of `v1.14.0`, it runs natively on Windows alongside macOS and Linux, and **Google Antigravity** (`funes add agy`) joins **Claude Code**, **Codex**, **pi** and **Hermes**.
 
 On macOS and Linux:
 
