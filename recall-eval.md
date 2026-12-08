@@ -139,7 +139,7 @@ To see what each piece contributes, we also scored four builds of `funes 1.14.0`
 
 ## Try recall-eval on your memory tool, or try funes
 
-If you are building a memory tool for coding agents, clone [`huggingface/recall-eval`](https://huggingface.co/datasets/huggingface/recall-eval), point your driver at its session lists and run `score.py` on your hits.
+If you are building a memory tool for coding agents, clone [`huggingface/recall-eval`](https://huggingface.co/datasets/huggingface/recall-eval), point your tool at its session lists and run `score.py` on your hits.
 
 If you want your own coding agents to recall past work across sessions and machines, `funes` is a single local binary with no account or API key required, and optional sync to a private Hugging Face dataset you own. As of `v1.14.0`, it runs natively on Windows alongside macOS and Linux, and **Google Antigravity** (`funes add agy`) joins **Claude Code**, **Codex**, **pi** and **Hermes** (`claude`, `codex`, `pi` and `agy` run on all three operating systems, `hermes` on macOS and Linux).
 
