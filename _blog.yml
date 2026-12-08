@@ -6121,3 +6121,12 @@
   tags:
     - security
     - announcement
+
+- local: training-swarms-part-2
+  date: December 8, 2026
+  tags:
+    - agents
+    - evaluation
+    - benchmark
+    - local-ai
+    - open-source
