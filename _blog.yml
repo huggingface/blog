@@ -6115,3 +6115,9 @@
     - lora
     - openenv
     - guide
+
+- local: ssh-post-quantum
+  date: December 8, 2026
+  tags:
+    - security
+    - announcement
