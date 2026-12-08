@@ -7,11 +7,11 @@ authors:
 
 # Can Your Agent's Memory Find the Answer? Introducing recall-eval
 
-Memory tools for coding agents have multiplied over the past year, each promising that your next agent will pick up where the last one left off. Yet most memory evaluations still test clean chat histories, where questions are asked in the first person and share words with their answers.
+Coding agents are goldfish, and memory tools are required to maintain consistency between sessions. The trigger to reach for a memory is, however, ultimately human intent, and it is rarely expressed in the exact terms used when the memory was stored, because the human mind works on concepts and not on literal expressions.
 
-Real coding conversations look nothing like chat. Most of a transcript is tool calls, file reads, command output, diffs and dead ends. When you ask weeks later why a design changed or what a test run showed, your question rarely shares phrasing with the message that settled it.
+This is where [LongMemEval](https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned) disappointed us while we were improving [funes](https://huggingface.co/blog/funes), our memory tool for coding agents. The questions mostly paraphrased the messages containing the answers.
 
-We are releasing [`huggingface/recall-eval`](https://huggingface.co/datasets/huggingface/recall-eval), a dataset for measuring how well memory tools find answers in real coding transcripts. We built it while improving [funes](https://github.com/huggingface/funes), our memory tool for coding agents, which we [introduced in September](https://huggingface.co/blog/funes). The dataset includes standard [session traces](https://huggingface.co/docs/hub/en/session-traces-format) in Parquet, message-level ground truth, a zero-dependency scorer and a one-command baseline, so anyone can evaluate their own memory tool.
+So we built [`huggingface/recall-eval`](https://huggingface.co/datasets/huggingface/recall-eval), a dataset for measuring how well memory tools find answers in real coding transcripts. The dataset includes standard [session traces](https://huggingface.co/docs/hub/en/session-traces-format) in Parquet, message-level ground truth, a zero-dependency scorer and a one-command baseline, so anyone can evaluate their own memory tool.
 
 ## Six sets of coding-agent and chat transcripts in three languages
 
