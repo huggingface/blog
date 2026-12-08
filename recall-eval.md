@@ -77,6 +77,20 @@ Evaluating a memory tool on a set takes four steps:
 python3 score.py thomasmustier-pi-sessions/questions.jsonl hits.jsonl
 ```
 
+For example, scoring the [published funes 1.14.0 hits for this set](https://huggingface.co/datasets/dacorvo/funes-recall-eval/blob/d99cfdd6afd87bc28d1eaa56e3c777de70739188/results/thomasmustier-pi-sessions/steps/1.14.0/recall.jsonl) gives:
+
+```text
+thomasmustier-pi-sessions/questions.jsonl: 100 questions, scored on their first 8 hits. 0 got no hits.
+
+                   hit@1 hit@5 found@8     MRR  questions
+all                   38    79      87   0.543        100
+  decision            12    17      19   0.646         21
+  investigation       22    57      63   0.496         73
+  verdict              4     5       5   0.750          6
+
+reply size: median 15,656 chars
+```
+
 An answer counts as found when one of the first 8 hits shows a message listed in `gold` (`found@8`). The scorer also reports `hit@1`, `hit@5` and `MRR`, alongside the **median reply size (`reply chars p50`)**. Without reply size next to recall, a tool could inflate `found@8` simply by dumping whole transcripts into the agent's context.
 
 ## Validating recall-eval with a one-command baseline
