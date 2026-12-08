@@ -19,10 +19,10 @@ The `recall-eval` dataset holds 676 questions across six sets in English, Chines
 
 | Set | Questions | Sessions | Messages | What the sessions are |
 |---|---|---:|---:|---|
-| `funes-memory` | 240 (English) | 139 | 38,703 | Building [funes](https://github.com/huggingface/funes): 94 Claude Code, 38 Codex and 7 pi conversations |
+| `funes-memory` | 240 (English) | 139 | 38,703 | Building [funes](https://github.com/huggingface/funes): 94 Claude Code, 38 Codex and 7 pi sessions |
 | `thomasmustier-pi-sessions` | 100 (English) | 715 | 161,068 | One developer using [pi](https://github.com/badlogic/pi-mono) across 16 projects |
-| `swe-chat` (Chinese) | 100 (Chinese) | 635 | 104,646 | 527 SWE-chat conversations (Claude Code, OpenCode, Cursor, Codex) and 108 pi-web conversations |
-| `swe-chat` (Portuguese) | 36 (Portuguese) | 153 | 39,414 | SWE-chat conversations (Claude Code, Gemini CLI) |
+| `swe-chat` (Chinese) | 100 (Chinese) | 635 | 104,646 | 527 SWE-chat sessions (Claude Code, OpenCode, Cursor, Codex) and 108 pi-web sessions |
+| `swe-chat` (Portuguese) | 36 (Portuguese) | 153 | 39,414 | SWE-chat sessions (Claude Code, Gemini CLI) |
 | `sharegpt` (English) | 100 (English) | 2,000 | 6,738 | Programming chats with a model, no tool calls |
 | `sharegpt` (Chinese) | 100 (Chinese) | 2,000 | 6,738 | The same 2,000 programming chats and 100 questions in Chinese |
 
@@ -33,9 +33,9 @@ Four of the sets come from real coding-agent transcripts published on the Hub:
 - [`SALT-NLP/SWE-chat`](https://huggingface.co/datasets/SALT-NLP/SWE-chat) ([Baumann et al., 2026](https://arxiv.org/abs/2604.20779))
 - [`woxQAQ/pi-web`](https://huggingface.co/datasets/woxQAQ/pi-web)
 
-The two `sharegpt` sets come from [`shareAI/ShareGPT-Chinese-English-90k`](https://huggingface.co/datasets/shareAI/ShareGPT-Chinese-English-90k). Because they contain no tool calls and pair the same conversations across two languages, they act as a clean chat control.
+The two `sharegpt` sets come from [`shareAI/ShareGPT-Chinese-English-90k`](https://huggingface.co/datasets/shareAI/ShareGPT-Chinese-English-90k). Because they contain no tool calls and pair the same chats across two languages, they act as a clean chat control.
 
-The traces for `funes-memory`, `sharegpt` and `swe-chat` ship directly in the repository as Parquet files in the Hub's session-trace schema (`messages`, `tools`, `trace`, `harness`, `sent_at` and metadata). The `pi-web` and `thomasmustier` conversations are read straight from the Parquet conversions the Hub generates on their source repositories, pinned by revision in each set's `sessions*.jsonl` file.
+The traces for `funes-memory`, `sharegpt` and `swe-chat` ship directly in the repository as Parquet files in the Hub's session-trace schema (`messages`, `tools`, `trace`, `harness`, `sent_at` and metadata). The `pi-web` and `thomasmustier` sessions are read straight from the Parquet conversions the Hub generates on their source repositories, pinned by revision in each set's `sessions*.jsonl` file.
 
 ## Questions that don't give away the answer
 
@@ -53,11 +53,11 @@ Each question in a `questions*.jsonl` file asks about one concrete thing from pa
 }
 ```
 
-Message 341 (`quote` shows its first 300 characters) never mentions `pine-of-glass`, `PR #108`, `clickable`, `defensiveness` or `verbosity`: those sit earlier in the conversation, separated from the finding by 16 tool-call and tool-result messages.
+Message 341 (`quote` shows its first 300 characters) never mentions `pine-of-glass`, `PR #108`, `clickable`, `defensiveness` or `verbosity`: those sit earlier in the session, separated from the finding by 16 tool-call and tool-result messages.
 
 Every question follows wording rules that limit literal overlap with the messages containing the answer. It is written the way someone would ask weeks later, names its subject explicitly, and avoids first-person references. It carries none of the answer and shares no run of four words (or six Han characters) with the first message listed in `gold`.
 
-In real projects, an answer is often repeated later in a summary, a commit message, or a follow-up conversation. `gold` lists the primary message containing the answer first and includes those restatements after it, each identified by its `session_id` and zero-based `message` index, so a tool gets credit whichever valid statement of the answer it returns.
+In real projects, an answer is often repeated later in a summary, a commit message, or a follow-up session. `gold` lists the primary message containing the answer first and includes those restatements after it, each identified by its `session_id` and zero-based `message` index, so a tool gets credit whichever valid statement of the answer it returns.
 
 ## How to score your memory tool on recall-eval
 
