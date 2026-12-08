@@ -91,7 +91,7 @@ all                   38    79      87   0.543        100
 reply size: median 15,656 chars
 ```
 
-An answer counts as found when one of the first 8 hits shows a message listed in `gold` (`found@8`). The scorer also reports `hit@1`, `hit@5` and `MRR`, alongside the **median reply size (`reply chars p50`)**. Without reply size next to recall, a tool could inflate `found@8` simply by dumping whole transcripts into the agent's context.
+An answer counts as found when one of the first 8 hits shows a message listed in `gold` (`found@8`). The scorer also reports `hit@1`, `hit@5` and `MRR`, alongside the **median reply size**. Without reply size next to recall, a tool could inflate `found@8` simply by dumping whole transcripts into the agent's context.
 
 ## Validating recall-eval with a one-command baseline
 
