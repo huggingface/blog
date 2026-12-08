@@ -92,7 +92,7 @@ dozen MCP servers, started by a health check. Up to 12 GB of RAM at runtime, ~8 
 
 A Docker Space builder ran out of memory at OpenProject's asset precompile on every hardware tier. Instead, [kaniko](https://github.com/GoogleContainerTools/kaniko) in a `cpu-performance` Job (32 vCPU / 256 GB) builds each image in 36–86 minutes and pushes it to a private repo in the Hub's container registry (`cr.hf.co`). We built all 12 images in parallel. They have to stay private, because they contain gated benchmark data.
 
-Jobs pull public images, but a sandbox can't be given credentials for a private one. Kaniko's single-snapshot builds are the public base image plus a few build layers, so the image adapter starts the sandbox from the public base and streams the build layers into it, applying OCI whiteouts. It uses a short-lived, pull-only token for that one repository, and the HF token never enters the sandbox. The 7–8 GB of layers apply in 3–7 minutes.
+When we ran these evaluations, Jobs pulled only public images, so a sandbox couldn't start from a private one. Kaniko's single-snapshot builds are the public base image plus a few build layers, so the image adapter starts the sandbox from the public base and streams the build layers into it, applying OCI whiteouts. It uses a short-lived, pull-only token for that one repository, and the HF token never enters the sandbox. The 7–8 GB of layers apply in 3–7 minutes. Jobs can now pull private images from the Hub's container registry, so this step is no longer needed: the sandbox starts from the private image itself.
 
 The task's health check starts the apps. The apps, the agent and the grader's evidence-collection hook all share one Landlock domain that allows TCP only to the world's loopback ports (MCP gateway, MCP servers, web apps, databases), which we measured per image with a probe. Ports 80 and 443 are never allowed. In Docker terms, it's `--network none` plus loopback.
 
@@ -209,7 +209,7 @@ These runs aren't official leaderboard submissions. terminus-2 isn't one of the 
 
 Network isolation is weaker for world tasks. Landlock filters by port, not by address, so a process in a world task could reach any internet host on one of the ~40 allowed app ports (never 80 or 443). UDP isn't blocked in any task.
 
-World tasks depend on private images. Their images live in a private repo in the Hub's container registry, and Jobs can't pull private images yet, so adapter 2 streams the build layers into each sandbox instead. Those images are also rebuilt on today's base: they're layered onto the current public `python:3.13-slim-trixie`, so if that tag moves, the base under the build layers changes.
+World tasks depend on private images. Their images live in a private repo in the Hub's container registry. When we ran these evaluations, Jobs couldn't pull private images, so adapter 2 streamed the build layers into each sandbox on top of the current public `python:3.13-slim-trixie`; if that tag had moved between runs, the base under the build layers would have changed. Now that Jobs pull private images, sandboxes can start from the exact built image instead.
 
 Some trials were re-run. Trials that failed because of our harness or a provider's rate limit, not the agent, were re-run with the same attempt count: 7 in the terminus-2 runs (6 hit a port gap in two world images, 1 lost its terminal) and 14 in the Codex runs (13 Inkling-2-Mini attempts that hit the provider's rate limit or a stalled stream, 1 Inkling-2-Small attempt that stalled). We re-ran only the graders, not the agents, for the first terminus-2 run, after a working-directory bug in our backend. In the later terminus-2 runs, 5 Hy4-flash attempts and 1 GLM-5.3 attempt that lost their sandbox or hit a provider error were re-run the same way. In the newer Codex runs, akashml rate-limited 27 Qwen4-35B-A3B attempts and relace 2 Ergo attempts, and 3 Kimi-K3.1-Pro attempts hit a stalled stream; all were re-run. Ergo's attempts at `division-26-specifications`, whose requests are huge, hit relace's rate limit even at 2 at a time, and are kept as scored.
 
@@ -226,7 +226,7 @@ In case you're building something similar, here are some things you can leverage
 | Symptom | Cause | Fix |
 |---|---|---|
 | Space builds OOM-killed | builder memory is fixed | kaniko in a large CPU Job |
-| `pull access denied` for a private image | Jobs take no registry credentials | apply build layers inside the sandbox |
+| `pull access denied` for a private image | Jobs took no registry credentials | apply build layers inside the sandbox (no longer needed: Jobs now pull private images) |
 | kaniko fails on `rm -rf /tmp/*` | it runs RUN steps in the Job's own filesystem | skip the Job's mounted file in cleanups |
 | world never becomes healthy | apps talk to each other on ports we hadn't allowed | probe each image's listening ports |
 | `413 Payload Too Large` | Responses endpoint capped bodies at ~100 KB (now 32 MB) | serve Responses over Chat Completions |
@@ -241,7 +241,7 @@ than a log that scrolled away, and a partial failure is a regrade rather than a 
 
 ## What's next
 
-We plan to land all features into HF's infra, making the adapters unnecessary. This way, you'll be able to run everything with Harbor's built-in `hf-sandbox` environment.
+We plan to land all features into HF's infra, making the adapters unnecessary. The first has landed: Jobs now pull private images, which replaces adapter 2's layer streaming. This way, you'll be able to run everything with Harbor's built-in `hf-sandbox` environment.
 
 We've already made the [code base](https://github.com/NielsRogge/harbor-hf-jobs) more general, so that it works with any Harbor benchmark. We've already ran evals for [Long-Horizon-Terminal-Bench](https://huggingface.co/datasets/IntelligenceLab/Long-Horizon-Terminal-Bench) and [Terminal-Bench v4.1](https://huggingface.co/datasets/harborframework/terminal-bench), more on that soon.
 
@@ -249,7 +249,7 @@ We also plan to evaluate the harness adapters trained in [Introducing harness ad
 
 ## Openings: run your own benchmark this way
 
-Nothing here is specific to PLE. Publish your tasks in Harbor format in a dataset, gated if the terms require it. Point the orchestrator at that dataset, with an org to bill and a private dataset for the traces. Build any images that can't be replayed with one kaniko Job per task. Then pick a harness and a model on Inference Providers, and read the traces in the dataset viewer while the run is still going.
+Nothing here is specific to PLE. Publish your tasks in Harbor format in a dataset, gated if the terms require it. Point the orchestrator at that dataset, with an org to bill and a private dataset for the traces. Build any images that can't be replayed with one kaniko Job per task and push them to a private repo in the Hub's container registry; the sandboxes pull them as they are. Then pick a harness and a model on Inference Providers, and read the traces in the dataset viewer while the run is still going.
 
 If you evaluate a model or a harness this way, we'd love to hear what broke for you.
 
