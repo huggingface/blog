@@ -11,7 +11,7 @@ Coding agents are goldfish, and memory tools are required to maintain consistenc
 
 This is where [LongMemEval](https://huggingface.co/datasets/xiaowu0162/longmemeval-cleaned) disappointed us while we were improving [funes](https://huggingface.co/blog/funes), our memory tool for coding agents. The questions mostly paraphrased the messages containing the answers.
 
-So we built [`huggingface/recall-eval`](https://huggingface.co/datasets/huggingface/recall-eval), a dataset for measuring how well memory tools find answers in real coding transcripts. The dataset includes standard [session traces](https://huggingface.co/docs/hub/en/session-traces-format) in Parquet, message-level ground truth, a zero-dependency scorer and a [baseline memory tool](#validating-recall-eval-with-a-one-command-baseline), so anyone can evaluate their own solution.
+So we built [`huggingface/recall-eval`](https://huggingface.co/datasets/huggingface/recall-eval), a dataset for measuring how well memory tools find answers in real coding-agent transcripts. The dataset includes standard [session traces](https://huggingface.co/docs/hub/en/session-traces-format) in Parquet, message-level ground truth, a zero-dependency scorer and a [baseline memory tool](#validating-recall-eval-with-a-one-command-baseline), so anyone can evaluate their own solution.
 
 ## Six sets of coding-agent and chat transcripts in three languages
 
@@ -106,11 +106,11 @@ uv run baseline.py
 ```
 
 <figure class="image text-center">
-  <img class="mx-auto" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/recall-eval/baseline-ceiling.svg" alt="Horizontal chart of the recall-eval baseline across all six sets: on sharegpt chat, BM25 and cross-encoder reranking reach 96 percent found@8 against a 97 percent top-30 ceiling, while on coding transcripts BM25's top 30 contains no message with the answer for 19 to 33 percent of questions." width="95%">
+  <img class="mx-auto" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/recall-eval/baseline-ceiling.svg" alt="Horizontal chart of the recall-eval baseline across all six sets: on sharegpt chat, BM25 and cross-encoder reranking reach 96 percent found@8 against a 97 percent top-30 ceiling, while on coding-agent transcripts BM25's top 30 contains no message with the answer for 19 to 33 percent of questions." width="95%">
   <figcaption>Single-message BM25 and cross-encoder reranking across the six sets.</figcaption>
 </figure>
 
-The split between chat and coding transcripts shows up right away. BM25's top 30 messages contain an answer for 97% of `sharegpt` questions, and reranking puts an answer in the top 8 for 96%. On coding transcripts, 19% to 33% of questions have no message containing the answer in BM25's top 30, so the reranker never sees it.
+The split between chat and coding-agent transcripts shows up right away. BM25's top 30 messages contain an answer for 97% of `sharegpt` questions, and reranking puts an answer in the top 8 for 96%. On coding-agent transcripts, 19% to 33% of questions have no message containing the answer in BM25's top 30, so the reranker never sees it.
 
 Swapping in other cross-encoders with `uv run baseline.py --rerankers` improves ranking order without breaking that ceiling. Across the five open rerankers compared in the [dataset card](https://huggingface.co/datasets/huggingface/recall-eval) (from 23M [`ms-marco-MiniLM-L6-v2`](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2) and 278M [`bge-reranker-base`](https://huggingface.co/BAAI/bge-reranker-base) up to 600M [`Qwen3-Reranker-0.6B`](https://huggingface.co/Qwen/Qwen3-Reranker-0.6B)), `Qwen3-Reranker-0.6B` (0.527 mean MRR) and `bge-reranker-v2-m3` (0.524) lead overall thanks to the Chinese and Portuguese sets, while 150M [`gte-reranker-modernbert-base`](https://huggingface.co/Alibaba-NLP/gte-reranker-modernbert-base) leads on English `funes-memory` (0.398). Yet none of the five ever passes 58% `found@8` on `funes-memory`: better reranking over whole messages cannot recover what BM25 missed.
 
@@ -128,7 +128,7 @@ Fair warning: funes was tuned on this dataset, so it is definitely playing at ho
 To see what each piece contributes, we also scored four builds of `funes 1.14.0` against the same hybrid-indexed memory on each set:
 
 <figure class="image text-center">
-  <img class="mx-auto" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/recall-eval/funes-ablations.svg" alt="Three-panel chart of funes 1.14.0 across all six sets: surrounding exchange turns add 15 to 30 percentage points of found@8 on coding transcripts versus at most 1 point on sharegpt, the cross-encoder reranker raises hit@1 on five of six sets (from 26 to 48 percent on funes-memory and from 18 to 49 percent on English sharegpt), and equal block-type pool shares add 4 to 6 points of found@8 on funes-memory and thomasmustier-pi-sessions." width="95%">
+  <img class="mx-auto" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/recall-eval/funes-ablations.svg" alt="Three-panel chart of funes 1.14.0 across all six sets: surrounding exchange turns add 15 to 30 percentage points of found@8 on coding-agent transcripts versus at most 1 point on sharegpt, the cross-encoder reranker raises hit@1 on five of six sets (from 26 to 48 percent on funes-memory and from 18 to 49 percent on English sharegpt), and equal block-type pool shares add 4 to 6 points of found@8 on funes-memory and thomasmustier-pi-sessions." width="95%">
   <figcaption>What exchange framing, cross-encoder reranking and block-type pool shares each add on <code>funes 1.14.0</code>.</figcaption>
 </figure>
 
