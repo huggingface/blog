@@ -112,7 +112,12 @@ uv run baseline.py
 
 The split between chat and coding-agent transcripts shows up right away. BM25's top 30 messages contain an answer for 97% of `sharegpt` questions, and reranking puts an answer in the top 8 for 96%. On coding-agent transcripts, 19% to 33% of questions have no message containing the answer in BM25's top 30, so the reranker never sees it.
 
-Swapping in other cross-encoders with `uv run baseline.py --rerankers` improves ranking order without breaking that ceiling. Across the five open rerankers compared in the [dataset card](https://huggingface.co/datasets/huggingface/recall-eval) (from 23M [`ms-marco-MiniLM-L6-v2`](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2) and 278M [`bge-reranker-base`](https://huggingface.co/BAAI/bge-reranker-base) up to 600M [`Qwen3-Reranker-0.6B`](https://huggingface.co/Qwen/Qwen3-Reranker-0.6B)), `Qwen3-Reranker-0.6B` (0.527 mean MRR) and `bge-reranker-v2-m3` (0.524) lead overall thanks to the Chinese and Portuguese sets. The 150M [`gte-reranker-modernbert-base`](https://huggingface.co/Alibaba-NLP/gte-reranker-modernbert-base) leads on English `funes-memory` (0.398). Yet none of the five ever passes 58% `found@8` on `funes-memory`: better reranking over whole messages cannot recover what BM25 missed.
+Swapping in other cross-encoders with `uv run baseline.py --rerankers` improves ranking order without breaking that ceiling. Across the five open rerankers compared in the [dataset card](https://huggingface.co/datasets/huggingface/recall-eval), [`Qwen3-Reranker-0.6B`](https://huggingface.co/Qwen/Qwen3-Reranker-0.6B) (0.527 mean MRR) and `bge-reranker-v2-m3` (0.524) lead overall thanks to the Chinese and Portuguese sets, while the 150M [`gte-reranker-modernbert-base`](https://huggingface.co/Alibaba-NLP/gte-reranker-modernbert-base) leads on English `funes-memory`. Yet none of the five ever passes 58% `found@8` on `funes-memory`: better reranking over whole messages cannot recover what BM25 missed.
+
+<figure class="image text-center">
+  <img class="mx-auto" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/recall-eval/baseline-rerankers.svg" alt="Horizontal chart of five open cross-encoder rerankers on funes-memory, from 23M to 600M parameters: BM25 reaches 47 percent found@8 and the rerankers 54 to 58 percent against a 67 percent top-30 ceiling, with the best MRR (0.398) for gte-reranker-modernbert-base, the reranker funes uses." width="95%">
+  <figcaption>Five open cross-encoders reranking BM25's top 30 messages on <code>funes-memory</code>.</figcaption>
+</figure>
 
 ## Scoring funes on recall-eval
 
