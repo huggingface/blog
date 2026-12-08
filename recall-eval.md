@@ -123,7 +123,7 @@ Swapping in other cross-encoders with `uv run baseline.py --rerankers` improves 
 
 ## Scoring funes on recall-eval
 
-[funes](https://github.com/huggingface/funes) is the open-source memory tool we built for coding agents: it indexes transcripts locally into a Lance dataset and gives your agents a `recall` tool that returns verbatim passages with exact provenance. Even though funes runs that same compact `gte-reranker-modernbert-base` reranker locally (rather than a larger multilingual one), changing what gets indexed, retrieved and shown pushes `found@8` well past the single-message ceiling.
+[funes](https://github.com/huggingface/funes) is the open-source memory tool we built for coding agents: it indexes transcripts locally into a Lance dataset and gives your agents a `recall` tool that returns verbatim passages with exact provenance. Even though funes runs that same compact `gte-reranker-modernbert-base` reranker locally (rather than a larger multilingual one), hybrid search and exchange framing push `found@8` well past the single-message ceiling.
 
 Fair warning: funes was tuned on this dataset, so it is playing at home here. All the runs and scripts are open in [`dacorvo/funes-recall-eval`](https://huggingface.co/datasets/dacorvo/funes-recall-eval). Here is how [`funes 1.14.0`](https://github.com/huggingface/funes/releases/tag/v1.14.0) does across the six sets:
 
