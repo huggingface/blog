@@ -104,7 +104,7 @@ On 25 November and 2 December 2026, I copied four folders of satellite images (N
 | the Space | `s3://noaa-goes18/ABI-L1b-RadF/2024/` | 838,802 | 32.9 TiB, verified | 25 min | 16 → 64 | $25.02 |
 | `hf s3ream` | `s3://noaa-goes18/ABI-L1b-RadF/2025/` | 839,981 | 32.8 TiB, verified | 20 min | 16 → 56 | $23.66 |
 
-The time goes from the start of the planner to its end: the list, the copy and the check. The first folder was still receiving new files during the copy, so this copy is not marked "verified". The Jobs cost between $0.62 and $0.76 per TiB copied, while AWS and the bucket storage are billed separately (see [What it costs](#what-it-costs)). The first three copies ran with an earlier rule for the number of copiers, which let it grow further past the point where more copiers stop helping. The fourth copy ran with the rule of today ([below](#how-many-copiers-run-at-the-same-time)).
+The time goes from the start of the planner to its end: the list, the copy and the check. The first folder was still receiving new files during the copy, so this copy is not marked "verified". The Jobs cost between $0.62 and $0.76 per TiB copied, while AWS and the bucket storage are billed separately (see [What it costs](#what-it-costs)). The first three copies ran with an earlier rule for the number of copiers, which let it grow further past the point where more copiers stop helping. The fourth copy ran with the current rule ([below](#how-many-copiers-run-at-the-same-time)).
 
 ### What to expect for your bucket
 
@@ -114,10 +114,10 @@ The time goes from the start of the planner to its end: the list, the copy and t
 
 Two limits decide the time of a copy:
 
-- **The bytes.** On these copies, each copier sent about 1.1 GiB/s. A copy starts with 16 copiers and adds 4 each minute, up to 64 at the same time.
+- **The bytes.** On these copies, each copier sent about 1.1 GiB/s. A copy starts with 16 copiers and adds 4 each minute while throughput keeps growing, up to 64 at the same time.
 - **The files.** The destination registers about 1,000 files per second for each bucket, and this is the flat part of the graph: 43 GiB/s of files of about 42 MiB is about 1,000 files per second. With small files, this is the limit, even with more copiers: 10 million files, for example, take about three hours.
 
-The time of a copy is about the longer of these two times, and the dry-run does this calculation for you, on your own bucket, with the cost. Your copy will still be different, because the speed also depends on the chunks that the storage already has (lesson 4) and on how busy the shared storage is at that moment. The figure of 1,000 files per second is the one I measured, and the plan uses it too ([The plan](https://github.com/glutamatt/hf-s3ream/blob/main/docs/DESIGN.md#the-plan)).
+The time of a copy is about the longer of these two times, and the dry-run does this calculation for you, on your own bucket, with the cost. Your copy will still be different, because the speed also depends on the chunks that the storage already has ([lesson 4 below](#what-i-learned-when-i-built-it)) and on how busy the shared storage is at that moment. The figure of 1,000 files per second is the one I measured, and the plan uses it too ([The plan](https://github.com/glutamatt/hf-s3ream/blob/main/docs/DESIGN.md#the-plan)).
 
 ## How it works
 
@@ -141,7 +141,7 @@ The exact rule, and the reasons for it: [Adaptive concurrency](https://github.co
 
 ## Your keys and tokens
 
-Your AWS keys go from your machine (terminal) or from your browser (Space) to the Hugging Face API, which keeps them as [encrypted Job secrets](https://huggingface.co/docs/hub/jobs-configuration#environment-variables-and-secrets). The Space has no server of its own, so your keys go nowhere else. The planner gives the keys to each copier, also as encrypted secrets, so you must trust the code that runs in these Jobs. The command line, the page and the container image are all open source, and every copy runs a fixed version of the image (`v0.3.16` today).
+Your AWS keys go from your machine (terminal) or from your browser (Space) to the Hugging Face API, which keeps them as [encrypted Job secrets](https://huggingface.co/docs/hub/jobs-configuration#environment-variables-and-secrets). The Space has no server of its own, so your keys go nowhere else. The planner gives the keys to each copier, also as encrypted secrets, so you must trust the code that runs in these Jobs. The command line, the page and the container image are all open source, and every copy runs a pinned release of the image (`hf s3ream --version` shows which one).
 
 Still, give the copy the smallest key you can: a key that only reads, only the source folder (`s3:ListBucket` and `s3:GetObject`), and that expires soon, but not before the copy ends. A public source needs no key. Here is a minimal IAM policy for the folder `my/prefix/` of the bucket `my-bucket`:
 
@@ -174,9 +174,9 @@ The Jobs also need a Hugging Face token: your `hf auth login` token, or the toke
 - **What is copied.** Only the names and the bytes of the files in the folder: S3 versions, metadata, tags and original dates are not copied. The tool adds and replaces files, but it never deletes a file in the destination.
 - **Some file names.** Buckets do not accept every S3 name: see the [rules for names](https://huggingface.co/docs/hub/storage-buckets-s3#object-key-naming). Names with an empty part, like `a//b`, are skipped and counted in the planner's log. Other names that the bucket refuses make their range fail, and the end of the copy says so.
 - **Buckets that only accept your private network (VPC).** HF Jobs run outside your AWS network, so they get the error `403`, even with valid keys, and the dry-run shows this before the copy starts. In this case, run `hf s3ream --local` (or the container) from a machine inside the private network.
-- **A source that changes during the copy.** The planner lists the source once, at the start. New files are counted separately (see above), but the plan does not follow other changes. So the tool fits migrations, archives and a source that only grows, but not a bucket where files are written again.
+- **A source that changes during the copy.** The planner lists the source once, at the start. New files are counted separately (see above), but the plan does not follow other changes. So the tool fits migrations, archives and a source that only grows, but not a bucket where files are overwritten.
 - **Very long copies.** The planner Job has a time limit of 48 hours at most, and a sign-in in the Space lasts 60 hours, so in the Space, sign in just before you click **Run copy**. A planner that stops does not continue later from where it was: run the copy again with `--skip-existing`.
-- **Requester Pays and KMS.** Requester Pays buckets do not work. Files encrypted with a KMS key also need the right `kms:Decrypt`.
+- **Requester Pays and KMS.** Requester Pays buckets do not work. Files encrypted with a KMS key also need the `kms:Decrypt` permission.
 - **S3 only, for now.** Google Cloud Storage has an API like S3, and in a first test, the tool already copied files from a public bucket there, run as one single program. The planner does not support it yet: if you need it, say so in a [GitHub issue](https://github.com/glutamatt/hf-s3ream/issues).
 
 More limits, and what to do: the [user guide](https://github.com/glutamatt/hf-s3ream/blob/main/docs/GUIDE.md#limits).
@@ -205,17 +205,17 @@ More limits, and what to do: the [user guide](https://github.com/glutamatt/hf-s3
 
 **5. Each file must be registered.** For one bucket, the storage registers about a thousand files per second, so with many small files, more copiers do not finish sooner. The copiers register small groups of files while they upload, and the plan counts the files, not only the bytes.
 
-**6. The speed of Jobs varies.** On the smaller types of Jobs, the speed changes a lot from one Job to the next, so for big copies, the plan proposes the larger "cpu-performance" type. It also gives each copier a few minutes of work, because each new copier waits for a machine and pays for every minute that it starts.
+**6. The speed of Jobs varies.** On the smaller types of Jobs, the speed changes a lot from one Job to the next, so for big copies, the plan proposes the larger `cpu-performance` type. It also gives each copier a few minutes of work, because each new copier waits for a machine and pays for every minute that it starts.
 
 ## Try it
 
 - A first test, without AWS keys: choose a public bucket in the [AWS Open Data registry](https://registry.opendata.aws/), and run only the dry-run, which runs one short Job on the smallest machine.
-  - From your browser: open the [Space](https://huggingface.co/spaces/glutamatt/hf-s3ream), switch on **Public bucket**, and click **Analyze**.
+  - From your browser: open the [Space](https://huggingface.co/spaces/glutamatt/hf-s3ream), switch on **Public bucket**, and click **Analyze** (if the destination bucket doesn't exist yet, **Analyze** creates it as a private bucket).
   - From a terminal:
 
     ```bash
     hf extensions install glutamatt/hf-s3ream
-    hf s3ream s3://<public-bucket>/<prefix>/ hf://buckets/<org>/<bucket> \
+    hf s3ream s3://<public-bucket>/<prefix>/ hf://buckets/<namespace>/<bucket> \
       --no-sign-request --dry-run
     ```
 
