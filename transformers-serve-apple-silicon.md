@@ -14,6 +14,8 @@ quantized to Q8_0 as a GGUF file. Mellum is FIM-native: fill-in-the-middle compl
 the code on both sides of the cursor, wrapped in sentinel tokens (`<fim_prefix>`,
 `<fim_suffix>`, `<fim_middle>` for Mellum), and generates the span that goes between them.
 
+![Animated sketch of local fill-in-the-middle completion: Neovim sends a prompt with the prefix and suffix of a Python function to transformers serve, which generates the missing line and returns it as an inline suggestion. Schematic eight-second loop, not real-time.](https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/transformers-serve-apple-silicon/neovim-fim-animation.svg)
+
 Transformers ships its own inference server, `transformers serve`, and I spend enough time
 in that codebase that I wanted to know what it would cost me to run it instead. Same machine,
 same model, same editor workload. This is what I found over a few days of poking at it. It's
