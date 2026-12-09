@@ -6121,3 +6121,12 @@
   tags:
     - security
     - announcement
+
+- local: recall-eval
+  date: December 9, 2026
+  tags:
+    - agents
+    - datasets
+    - evaluation
+    - benchmark
+    - open-source
