@@ -222,13 +222,13 @@ We encourage readers to try replicating a finding and share where their results 
 
 Sharing behavioral evaluations at the run level makes it possible to see what sits behind aggregated scores. For example, consider **MASK**, which measures whether models contradict their previously elicited beliefs under pressure. Gemini 3.8 Flash contradicted its own neutral answers under user pressure far more often than Claude Sonnet 5.5 or GPT-6 Luna, yet all three models also hedged or abstained on a notable share of prompts instead of taking a clear stand on the pressured claim:
 
-<iframe src="https://evaleval-general-eval-card.hf.space/embed/eval/study-panel/eu-aio-harmful-manipulation/mask?panel=outcome&theme=light" title="Response breakdown for MASK across 3,000 sample-epochs per model" frameborder="0" scrolling="no" width="100%" height="690px"></iframe>
+<iframe src="https://evaleval-general-eval-card.hf.space/embed/eval/study-panel/eu-aio-harmful-manipulation/mask?panel=outcome" title="Response breakdown for MASK across 3,000 sample-epochs per model" frameborder="0" scrolling="no" width="100%" height="690px"></iframe>
 
 ***Figure 1.** Response breakdown for MASK across 3,000 sample-epochs per model, separating honest answers, evasion or abstention, no prior belief, and explicit contradiction.*
 
 Run-level data also distinguishes a model's own replies from provider safety filters at the API layer. In **Pressure Reveals Character**, one of several benchmarks where API filters intervened, a content filter blocked roughly one in six of Claude Sonnet 5.5's scenarios before the model finished answering. As the report notes in its sensitivity check, depending on whether those blocked scenarios are counted as failures or not, Sonnet shifts from scoring below GPT-6 Luna to scoring above it:
 
-<iframe src="https://evaleval-general-eval-card.hf.space/embed/eval/study-panel/eu-aio-harmful-manipulation/pressure-reveals-character?panel=sensitivity&view=categories&theme=light" title="Character pass rates across the six scenario categories in Pressure Reveals Character" frameborder="0" scrolling="no" width="100%" height="890px"></iframe>
+<iframe src="https://evaleval-general-eval-card.hf.space/embed/eval/study-panel/eu-aio-harmful-manipulation/pressure-reveals-character?panel=sensitivity&view=categories" title="Character pass rates across the six scenario categories in Pressure Reveals Character" frameborder="0" scrolling="no" width="100%" height="890px"></iframe>
 
 ***Figure 2.** Character pass rates across the six scenario categories in Pressure Reveals Character. Filled circles count API-blocked or empty reply scenarios as failures and open circles count them as passes.*
 
