@@ -323,5 +323,5 @@ detokenize, HTTP, sampling). Warming the model on startup and profiling the serv
 next steps. Correctness is greedy-only, on a handful of FIM prompts.
 
 For code completion in neovim, int8 on Metal — whether through `MetalConfig` once the kernel
-build lands, or the hand-rolled path today — is fast enough and light enough that I run
-`transformers serve` for it.
+build lands, or the hand-rolled path today — is fast enough and light enough that I'd consider
+running `transformers serve` for it.
