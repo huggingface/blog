@@ -6130,3 +6130,11 @@
     - evaluation
     - benchmark
     - open-source
+
+- local: transformers-serve-apple-silicon
+  date: December 9, 2026
+  tags:
+    - transformers
+    - inference
+    - quantization
+    - apple-silicon
