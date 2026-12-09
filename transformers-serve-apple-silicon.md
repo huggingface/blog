@@ -7,6 +7,8 @@ authors:
 
 # Running transformers serve for local code completion on Apple Silicon
 
+XXX I've discovered MetalConfig after this, so currently re-doing that part
+
 *An int8 weight-only Metal path brings `transformers serve` within ~1.2x of llama.cpp for single-user code completion on Apple Silicon, at matched precision.*
 
 I use a small code model for fill-in-the-middle completion in neovim. It ran behind Ollama
