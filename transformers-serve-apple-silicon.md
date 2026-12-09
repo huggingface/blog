@@ -209,6 +209,55 @@ materializes them there and my tensor loop only touched weights. `model.to(devic
 `MetalConfig` loads through `from_pretrained` and doesn't have this problem, but it's a good
 reminder that "correct output" doesn't mean "correct device placement."
 
+## Where the time-to-first-token goes
+
+The bigger gap to llama-server is prefill, not decode: ~155 ms served against 58 ms. The first
+suspect was the int8 kernel's prefill path. Decode is a matrix-vector product (M=1); prefill
+multiplies the whole prompt at once (M = sequence length), and a kernel that's fine at M=1 can
+fall over at M>1. So I microbenchmarked the MLX `quantized_matmul` on Mellum's real Linear
+shapes across M, as GFLOP/s:
+
+| shape | M=1 | M=64 | M=512 |
+|---|---|---|---|
+| attn q/o 3072×3072 | 125 | 3092 | 12988 |
+| mlp gate/up 3072×8256 | 248 | 9678 | 13489 |
+| lm_head 3072×32768 | 230 | 10266 | 13672 |
+
+It's the opposite of a problem. Throughput scales almost linearly with M and plateaus near
+13–14 TFLOP/s — the kernel reads each weight once and reuses it across rows, so prefill is where
+it's *most* efficient. At M=1 it's bandwidth-bound at ~66–132 GB/s, which is the decode regime.
+The quant matmul isn't the prefill cost.
+
+So I timed the raw prefill forward itself, warm, at a few lengths:
+
+| seq | warm TTFT | tok/s |
+|---|---|---|
+| 8 | 49.9 ms | 160 |
+| 32 | 74.1 ms | 432 |
+| 128 | 111.9 ms | 1144 |
+| 512 | 389.7 ms | 1314 |
+
+A least-squares fit over the short lengths FIM actually uses is `TTFT ≈ 52 ms + 0.48 ms/token`.
+The ~52 ms fixed part is per-forward dispatch — hundreds of small Metal launches per pass — and
+it's already *below* llama's 58 ms. At a real FIM prompt (8–32 tokens) the warm forward is
+50–74 ms, so the model forward isn't the gap.
+
+Two things are. First, a cold start: the first prefill is 459 ms against 72.8 ms warm, so about
+**387 ms of one-time Metal kernel compilation** lands on the first completion unless the server
+warms the model on load. Second, the raw warm forward is ~74 ms but the *served* number was
+~155 ms — the ~80 ms in between is outside the model: tokenization, scheduling, detokenize, the
+HTTP round-trip, sampling. I didn't break that down, but that's where the served gap now lives,
+and it points away from the quantization path entirely.
+
+I wanted a Metal GPU trace to confirm the dispatch picture per kernel. `torch.mps.profiler.
+metal_capture` exists, but on a Command-Line-Tools box the capture layer isn't even inserted
+("Capture layer is not inserted") — a plain CLI python lacks the debug entitlement. Codesigning
+a copy of the interpreter with `get-task-allow` plus the dyld-environment entitlements and
+force-inserting the system `GPUToolsCapture` dylib does flip `is_metal_capture_enabled()` to
+True, but then `MTLCaptureManager.supportsDestination(.gpuTraceDocument)` is False: writing the
+`.gputrace` file needs full Xcode, not just the Command Line Tools. The numbers above settle the
+question without it.
+
 ## A Q8_0 Metal kernel, as a side experiment
 
 The MLX kernel requantizes GGUF weights into its affine layout. I wanted to see how hard a
@@ -267,10 +316,11 @@ excludes prefill, so the hand-rolled served/raw pair (26.3 / 24.8) brackets what
 - **An empty `stop`** is rejected by `transformers serve` instead of treated as no stop; small
   fix.
 
-Still open: there's a gap to llama-server, and here it's more in time to first token (~155 ms
-against 58 ms) than in decode. The CPU profiler says the decode step isn't CPU-bound, so the
-time is on the GPU side, which I can't break down without a proper Metal trace. Correctness is
-greedy-only, on a handful of FIM prompts.
+Still open: the decode gap, and — having now looked at prefill — a served TTFT gap that turns out
+not to be the model forward (raw warm prefill is 50–74 ms at FIM lengths) but a ~387 ms one-time
+kernel compile on the first request and ~80 ms of server-side overhead (tokenize, schedule,
+detokenize, HTTP, sampling). Warming the model on startup and profiling the served path are the
+next steps. Correctness is greedy-only, on a handful of FIM prompts.
 
 For code completion in neovim, int8 on Metal — whether through `MetalConfig` once the kernel
 build lands, or the hand-rolled path today — is fast enough and light enough that I run
