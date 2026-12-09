@@ -6089,6 +6089,48 @@
     - datasets
     - evaluation
 
+- local: agent-evals-on-the-hub
+  date: November 28, 2026
+  tags:
+    - agents
+    - evaluation
+    - benchmark
+    - inference
+    - open-source
+
+- local: qwen4
+  date: December 4, 2026
+  tags:
+    - qwen4
+    - multimodal
+    - local-ai
+    - moe
+
+- local: harness-adapters-for-all
+  date: December 7, 2026
+  tags:
+    - rl
+    - trl
+    - agents
+    - lora
+    - openenv
+    - guide
+
+- local: ssh-post-quantum
+  date: December 8, 2026
+  tags:
+    - security
+    - announcement
+
+- local: recall-eval
+  date: December 9, 2026
+  tags:
+    - agents
+    - datasets
+    - evaluation
+    - benchmark
+    - open-source
+
 - local: hf-s3ream
   date: December 3, 2026
   tags:

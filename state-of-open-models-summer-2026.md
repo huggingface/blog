@@ -9,6 +9,9 @@ authors:
 
 # State of Open Models: Summer 2026 Observations
 
+> [!NOTE]
+> Follow the evolution of the Open Source ecosystem in the new [Fall 2026 edition](https://huggingface.co/blog/huggingface/state-of-os-hf-fall-2026) of this report.
+
 In the AI world, time feels compressed. A few months after our [spring report](https://huggingface.co/blog/huggingface/state-of-os-hf-spring-2026) in our biannual analysis worked through the ecosystem, there are quite a few findings that we have observed until this summer. This report lays out these observations from January to August 2026 and presents the data behind each one.
 
 ![Cumulative growth of Hugging Face datasets by task category, reaching one million in 2026](https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/state-of-open-models-summer-2026/dataset-growth.png)
