@@ -174,7 +174,14 @@ The quantizer exists, but getting int8 served for this workload hit a few real e
 - **The kernel version is currently broken on torch 2.15.** `MetalConfig` pins the kernel at
   `version=1`, and that revision has no build variant for torch 2.15 on the Hub right now, so
   the forward raises *"Cannot find a build variant for this system."* My hand-rolled path used
-  `version=2`, which has the build — that's why mine ran and the official one didn't.
+  `version=2`, which has the build — that's why mine ran and the official one didn't. There's an
+  open PR updating these kernels ([#49467](https://github.com/huggingface/transformers/pull/49467)).
+- **Batched generation is broken.** `MetalLinear.forward` only computes the first row of a
+  batched (3D) input, so `batch_size > 1` silently corrupts every row after the first
+  ([#47331](https://github.com/huggingface/transformers/issues/47331),
+  [#49337](https://github.com/huggingface/transformers/issues/49337); fix in
+  [#47970](https://github.com/huggingface/transformers/pull/47970)). Single-stream greedy, which
+  is all I used, isn't affected.
 - **The fp16 load spike.** Whichever path you take, quantizing on load first materializes the
   full-precision weights. `load_gguf_checkpoint` builds an fp16 state dict and copies it into
   the model, peaking around 18 GB by `phys_footprint`; quantizing after that peaks higher still.
@@ -292,9 +299,13 @@ rows run the same kernel but report 3.4 vs 4.3 GB, which I haven't run down.
 ## What I'd upstream, and what's left
 
 - **Expose `metal` in `transformers serve`.** The quantizer exists; the CLI just needs a
-  `--quantization metal` path (and probably a group-size option).
+  `--quantization metal` path (and probably a group-size option). Serving a pre-quantized
+  checkpoint is the nearer route —
+  [#44348](https://github.com/huggingface/transformers/pull/44348) is adding Hub loading for
+  pre-quantized MLX models, which is the same idea.
 - **Fix the kernel version pin.** `MetalConfig` at `version=1` has no torch-2.15 build on the
-  Hub; bumping it (or publishing the build) unbreaks the official path.
+  Hub; bumping it (or publishing the build) unbreaks the official path. Already in flight in
+  [#49467](https://github.com/huggingface/transformers/pull/49467).
 - **A streaming GGUF loader.** Independent of quantization — building on `meta` and placing
   tensors one at a time kept the load peak to ~10 GB here. A general version has to get buffer
   placement right (the rotary buffers above).
