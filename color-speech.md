@@ -1,6 +1,6 @@
 ---
 title: "Accelerating Color’s beta development with open models"
-thumbnail: /blog/assets/color-speech/thumbnail.webp
+thumbnail: /blog/assets/color-speech/thumbnail.png
 authors:
 - user: nperony
   guest: true
