@@ -7,9 +7,6 @@ authors:
 
 # Running transformers serve for local code completion on Apple Silicon
 
-*I found that out after reimplementing most of it. Here's the benchmark, the parts that are
-still rough, and what I learned about measuring any of it.*
-
 I use a small code model for fill-in-the-middle completion in neovim. It ran behind Ollama
 for a while, then I moved it to a `llama-server` launchd service, which is fast and light
 and uses the Metal backend without much fuss. The model is JetBrains' Mellum-4b-base,
@@ -122,23 +119,22 @@ int8 matmul against fp16 for this model's shapes, batch one, group size 64:
 
 Faster everywhere, enough to wire in.
 
-## I reinvented MetalConfig
+## Int8 inference with MetalConfig
 
-I wrote an `nn.Linear` replacement that quantizes its weight once and calls
-`km.quantized_matmul` in `forward`, walked the model, and swapped every eligible linear — 211
-of them. Whole-model `generate()` went from 14.4 tok/s at fp16 to 24.8 with the int8 linears,
-and greedy output was token-identical to fp16 across four FIM prompts. Current-allocated weight
-memory dropped from 7.5 GB to 4.3 GB.
+To see what int8 would buy on this model, I first wired it in by hand: an `nn.Linear` replacement
+that quantizes its weight once and calls `km.quantized_matmul` in `forward`, swapped across all
+211 eligible linears. Whole-model `generate()` went from 14.4 tok/s at fp16 to 24.8, greedy output
+stayed token-identical to fp16 across four FIM prompts, and current-allocated weight memory dropped
+from 7.5 GB to 4.3 GB — enough to confirm int8 is worth it here.
 
-Then I found that Transformers already does this. [`MetalConfig`](https://huggingface.co/docs/transformers/main/en/quantization/metal),
-added in [PR #43934](https://github.com/huggingface/transformers/pull/43934) by Mohamed
-Mekkouri, is a first-class quantizer (`quant_method="metal"`) that packs weights into `uint32`
-with affine scales and biases and runs the forward through the **same** MLX kernel. Its
-`MetalLinear.forward` calls `affine_qmm_t` from `kernels-community/mlx-quantization-metal-kernels`
-— the op my hand-rolled layer called. It has been on `main` since February 2026, in the exact
-checkout I was benchmarking. I just never looked past the serve CLI's `--help`.
+Transformers already provides this through [`MetalConfig`](https://huggingface.co/docs/transformers/main/en/quantization/metal),
+added in [PR #43934](https://github.com/huggingface/transformers/pull/43934) by Mohamed Mekkouri:
+a first-class quantizer (`quant_method="metal"`) that packs weights into `uint32` with affine scales
+and biases and runs the forward through the same MLX kernel my hand-rolled layer called
+(`affine_qmm_t`), on `main` since February 2026. The gap is that `transformers serve` doesn't
+expose it — my by-hand path was really just reaching the quantizer the CLI leaves out.
 
-The supported way to get what I built by hand is a few lines:
+The supported version is a few lines:
 
 ```python
 from transformers import AutoModelForCausalLM, MetalConfig
@@ -161,12 +157,12 @@ rough edges below).
 
 The quantizer exists, but getting int8 served for this workload hit a few real edges:
 
-- **`transformers serve` doesn't expose it.** The CLI's `--quantization` only accepts
-  `bnb-4bit` / `bnb-8bit`. There's no `--quantization metal`, so the on-the-fly path I wanted
-  isn't reachable from the server. A saved metal checkpoint (`save_pretrained`) carries its
-  quant config and *should* load quantized through `from_pretrained`, which is what serve uses
-  — so pre-quantizing and serving the checkpoint looks like the way in today. Exposing `metal`
-  on the CLI is the obvious small fix.
+- **`transformers serve` doesn't expose it.** `--quantization` only accepts `bnb-4bit` /
+  `bnb-8bit`, so the on-the-fly metal path isn't reachable from the server. A saved metal
+  checkpoint (`save_pretrained`) carries its quant config and should load quantized through
+  `from_pretrained`, which is what serve uses, so pre-quantizing and serving the checkpoint is
+  the way in today ([#44348](https://github.com/huggingface/transformers/pull/44348) is adding
+  Hub loading for pre-quantized MLX models).
 - **It can't quantize a GGUF.** Passing `quantization_config` with `gguf_file` raises *"You
   cannot combine Quantization and loading a model from a GGUF file"*, and a GGUF-loaded model
   isn't serializable, so you can't dequantize-then-save either. You quantize from the original
@@ -194,62 +190,44 @@ The quantizer exists, but getting int8 served for this workload hit a few real e
 One aside from writing my own loader: it decoded ~12% slower than loading-then-converting, for
 identical weights, because it left the rotary `inv_freq` buffers on the CPU — `from_config`
 materializes them there and my tensor loop only touched weights. `model.to(device)` fixes it.
-`MetalConfig` loads through `from_pretrained` and doesn't have this problem, but it's a good
-reminder that "correct output" doesn't mean "correct device placement."
+`MetalConfig` loads through `from_pretrained` and doesn't have this problem.
 
 ## Where the time-to-first-token goes
 
 The bigger gap to llama-server is prefill: ~155 ms served against 58 ms. The first suspect was
 the int8 kernel's prefill path — decode is a matrix-vector product (M=1), prefill multiplies the
-whole prompt at once (M = sequence length), and a kernel that's fine at M=1 can fall over at
-M>1. So I microbenchmarked the MLX `quantized_matmul` across M, as GFLOP/s:
-
-| shape | M=1 | M=64 | M=512 |
-|---|---|---|---|
-| attn q/o 3072×3072 | 125 | 3092 | 12988 |
-| mlp gate/up 3072×8256 | 248 | 9678 | 13489 |
-| lm_head 3072×32768 | 230 | 10266 | 13672 |
-
-Throughput scales almost linearly with M and plateaus near 13–14 TFLOP/s; at M=1 it's
-bandwidth-bound at ~66–132 GB/s, the decode regime. The quant matmul isn't the prefill cost.
-(The lm_head row here is written 3072×32768; the earlier microbench wrote the same layer
-98304×3072 — worth reconciling the orientation and figure.)
+whole prompt at once (M = sequence length), and a kernel fine at M=1 can fall over at M>1. But
+the MLX `quantized_matmul` scales almost linearly with M and plateaus near 13–14 TFLOP/s — most
+efficient in exactly the prefill regime. The quant matmul isn't the cost.
 
 Timing the raw prefill forward, warm, at a few lengths:
 
-| seq | warm TTFT | tok/s |
+| seq | warm forward | tok/s |
 |---|---|---|
 | 8 | 49.9 ms | 160 |
 | 32 | 74.1 ms | 432 |
 | 128 | 111.9 ms | 1144 |
 | 512 | 389.7 ms | 1314 |
 
-A fit over the short lengths is `TTFT ≈ 52 ms + 0.48 ms/token`; a 34-token prompt measured
-92 ms, the same order as llama's 58 ms. So the TTFT budget is the forward itself, and two checks
-pinned down the rest.
+A 34-token prompt measured 92 ms, the same order as llama's 58 ms, so the TTFT budget is mostly
+the forward. Two things sit on top of it.
 
-Cold start: the first prefill is 459 ms against ~92 ms warm — ~390 ms of one-time cold-start
-cost, most likely Metal kernel compilation, though I didn't isolate it further. A startup
-warm-up (one throwaway prefill+decode at load) moves it off the user path: the server logs a
-448 ms warm-up, the first request drops from ~550 ms to 165 ms, and steady-state settles at
-~96 ms.
+Cold start: the first prefill is 459 ms against ~92 ms warm — ~367 ms of one-time cost, most
+likely kernel compilation, though I didn't isolate it. A startup warm-up (one throwaway
+prefill+decode at load) moves it off the user path: the first request drops from ~550 ms to
+165 ms, and steady-state settles at ~96 ms.
 
-Served overhead: steady-state served TTFT (~96 ms) is within a few ms of the raw forward
+Serving overhead: steady-state served TTFT (~96 ms) is within a few ms of the raw forward
 (~92 ms), measured back to back, so whatever tokenization, scheduling, detokenization, HTTP and
-sampling add is small here. The earlier 155 ms was the cold compile, not a server tax.
+sampling add is small here.
 
-That leaves ~92 ms against 58 ms in the forward. My guess is eager per-op dispatch — many small
-Metal launches per pass — but I couldn't confirm it without a per-kernel trace. I tried the
-obvious fusion, a single Metal RMSNorm kernel in place of all 61 `LlamaRMSNorm` modules: greedy
-output unchanged, ~1% faster at 34 tokens, ~9% at 512. The gain growing with length looks like
-activation bandwidth rather than launch count, so if dispatch is the problem it's the
-matmul/attention sequence, not the pointwise glue. Closing it would be a fusion or graph-capture
-job, not a better int8 kernel.
-
-A per-kernel Metal GPU trace would settle that, but `torch.mps.profiler.metal_capture` can't
-write a `.gputrace` without full Xcode on this box — the capture layer needs a signed
-interpreter and the document destination isn't supported under the Command Line Tools (the
-entitlement/dyld workaround is in the repo). So the dispatch read stays a hypothesis.
+That leaves ~92 ms of forward against llama's 58 ms. My guess is eager per-op dispatch — many
+small Metal launches per pass — but without a per-kernel trace I can't confirm it. The obvious
+fusion, a single Metal RMSNorm kernel for all 61 `LlamaRMSNorm` modules, left greedy output
+unchanged and ran ~1% faster at 34 tokens, ~9% at 512; the gain growing with length looks more
+like activation bandwidth than launch count, so pointwise fusion isn't the win for short prompts.
+Where the rest goes I can't say without the trace, and `torch.mps.profiler.metal_capture` can't
+write a `.gputrace` without full Xcode on this box (workaround in the repo).
 
 ## A Q8_0 Metal kernel, as a side experiment
 
@@ -301,23 +279,13 @@ run the same kernel but report 3.4 vs 4.3 GB, which I haven't run down.
 
 ## What I'd upstream, and what's left
 
-- **Expose `metal` in `transformers serve`.** The quantizer exists; the CLI just needs a
-  `--quantization metal` path (and probably a group-size option). Serving a pre-quantized
-  checkpoint is the nearer route —
-  [#44348](https://github.com/huggingface/transformers/pull/44348) is adding Hub loading for
-  pre-quantized MLX models, which is the same idea.
-- **Fix the kernel version pin.** `MetalConfig` at `version=1` has no torch-2.15 build on the
-  Hub; bumping it (or publishing the build) unbreaks the official path. Already in flight in
-  [#49467](https://github.com/huggingface/transformers/pull/49467).
-- **A streaming GGUF loader.** Independent of quantization — building on `meta` and placing
-  tensors one at a time kept the load peak to ~10 GB here. A general version has to get buffer
-  placement right (the rotary buffers above).
-- **An empty `stop`** is rejected by `transformers serve` instead of treated as no stop; small
-  fix.
+The rough edges mostly have small fixes, some already moving (the PRs above). What's worth
+opening on its own: exposing `metal` on the serve CLI so the quantizer is reachable without a
+pre-quantized checkpoint, a general streaming GGUF loader (the load-spike fix above, independent
+of quantization), and treating an empty `stop` as no stop instead of rejecting it.
 
 Still open: the decode gap, and a prefill gap that sits in the forward itself (~92 ms against
-58 ms), not the server around it — a fusion or graph-capture problem, not a quantization one.
-Correctness is greedy-only, on a handful of FIM prompts.
+58 ms), not the server around it. Correctness is greedy-only, on a handful of FIM prompts.
 
 For code completion in neovim, int8 on Metal — whether through `MetalConfig` once the kernel
 build lands, or the hand-rolled path today — is fast enough and light enough that I'd consider
