@@ -45,7 +45,7 @@ llama.cpp against fp16 Transformers, and the gap is partly precision, partly eng
 precision part is the one I could change. First, where the time and memory go.
 
 Configuration for everything below: Apple M5, 32 GB, macOS 26.5.1; PyTorch 2.15.0,
-Transformers 5.27.0.dev0, kernels 0.19.1, gguf 0.19.0; llama.cpp 0.9.0 (b12110) with
+Transformers 5.27.0.dev0 (`d563f054f4`), kernels 0.19.1, gguf 0.19.0; llama.cpp 0.9.0 (b12110) with
 `-c 2048 -ngl 99 -fa on`; model `JetBrains/Mellum-4b-base` (bf16, and its Q8_0 GGUF). Served
 numbers are single-request `/v1/completions`, p50 over 16 requests after 2 warmup, `stop`
 omitted. Numbers are from one session; expect a few percent of variation on this machine.
@@ -288,3 +288,12 @@ Still open: the decode gap, and a prefill gap that sits in the forward itself (~
 I haven't switched from llama-server: the int8 numbers here come from a patched serve, and what I
 want is that performance through an unmodified `transformers serve` before it becomes my daily
 setup.
+
+## Code
+
+- The serve-side int8 work — streaming GGUF loader, the MLX int8 linear, the startup warm-up — is
+  the draft PR [huggingface/transformers#51932](https://github.com/huggingface/transformers/pull/51932).
+- The native Q8_0 Metal kernel: [`tarekziade/metal-q8_0-gemv`](https://huggingface.co/tarekziade/metal-q8_0-gemv).
+- The benchmark and profiling scripts (`fim_bench.py`, `microbench_qmm.py`, `profile_prefill.py`,
+  `fused_rmsnorm.py`, the Metal GPU-capture wrapper, and the raw numbers):
+  [tarekziade/transformers-serve-apple-silicon](https://github.com/tarekziade/transformers-serve-apple-silicon).
