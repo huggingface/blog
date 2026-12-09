@@ -184,7 +184,7 @@ The quantizer exists, but getting int8 served for this workload hit a few real e
   move on — keeps the peak to ~10 GB without ever holding the full fp16 copy. That part is
   independent of quantization.
 
-![Three GGUF loading paths and their peak macOS phys_footprint during loading (measured peak, single run): standard loading peaks ~18 GB and produces an FP16 model; convert-after-load peaks ~20 GB and streaming ~10 GB, both producing the INT8 model.](https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/transformers-serve-apple-silicon/loading-paths.svg)
+![Animated comparison of GGUF loading paths and their peak macOS phys_footprint: standard fp16 load peaks ~18 GB, convert-after-load ~20 GB, and streaming ~10 GB (the last two produce the int8 model). Schematic, not a memory trace.](https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/transformers-serve-apple-silicon/gguf-loading-animated.svg)
 
 One aside from writing my own loader: it decoded ~12% slower than loading-then-converting, for
 identical weights, because it left the rotary `inv_freq` buffers on the CPU — `from_config`
