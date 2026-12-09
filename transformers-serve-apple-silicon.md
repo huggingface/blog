@@ -338,4 +338,4 @@ a proper Metal trace, which the CPU profiler can't give me, and to try the nativ
 in the serving path. Correctness is also still greedy-only, on a handful of FIM prompts.
 
 For code completion in neovim, the int8 implementation is now fast enough and uses little
-enough memory that I've switched to `transformers serve`.
+enough memory that I could consider switching from `llama-server` to `transformers serve`.
