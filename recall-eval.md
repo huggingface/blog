@@ -112,7 +112,7 @@ uv run baseline.py
   <figcaption>Single-message BM25 and cross-encoder reranking across the six sets.</figcaption>
 </figure>
 
-The split between chat and coding-agent transcripts shows up right away. BM25's top 30 messages contain an answer for almost every `sharegpt` question, and reranking puts an answer in the top 8 for nearly all of them. On coding-agent transcripts, many questions have no message containing the answer in BM25's top 30, so the reranker never sees it.
+The split between the `sharegpt` chats and coding-agent transcripts shows up right away. BM25's top 30 messages contain an answer for almost every `sharegpt` question, and reranking puts an answer in the top 8 for nearly all of them. On coding-agent transcripts, many questions have no message containing the answer in BM25's top 30, so the reranker never sees it.
 
 Swapping in other cross-encoders with `uv run baseline.py --rerankers` improves ranking order without breaking that ceiling. Across the five open rerankers compared in the [dataset card](https://huggingface.co/datasets/huggingface/recall-eval), [`Qwen3-Reranker-0.6B`](https://huggingface.co/Qwen/Qwen3-Reranker-0.6B) (0.527 mean MRR) and `bge-reranker-v2-m3` (0.524) lead overall thanks to the Chinese and Portuguese sets, while [`gte-reranker-modernbert-base`](https://huggingface.co/Alibaba-NLP/gte-reranker-modernbert-base) leads on English `funes-memory`. Yet better reranking over whole messages cannot recover what BM25 missed.
 
