@@ -54,8 +54,13 @@ ssh-keygen -R hf.co
 ssh-keygen -R ssh.hf.space
 ssh-keygen -R ssh.hf.jobs
 
-# Add the new entries, copied from the "known_hosts lines" section below
-cat >> ~/.ssh/known_hosts <<'EOF'
+# Add the new entries, copied from the "known_hosts lines" section below.
+# Clients older than OpenSSH 10.6 do not know ssh-mldsa44-ed25519: skip those lines.
+if ssh -Q key | grep -qx ssh-mldsa44-ed25519; then
+  cat >> ~/.ssh/known_hosts
+else
+  grep -v ssh-mldsa44-ed25519 >> ~/.ssh/known_hosts
+fi <<'EOF'
 <paste the lines here>
 EOF
 
@@ -76,7 +81,7 @@ If you pin our host keys in CI, in a Docker image or in a deploy script:
 
 During the cutover, which takes a few minutes, a connection can still reach a server with the old keys. With both sets in your file, it works either way.
 
-Keep `StrictHostKeyChecking=yes` in CI, and make sure the pins are in the `known_hosts` file that your Git process reads. Do not use `ssh-keyscan` to fill it: its output is not authenticated.
+Keep `StrictHostKeyChecking=yes` in CI, and make sure the pins are in the `known_hosts` file that your Git process reads. If your CI image runs OpenSSH older than 10.6 (for example Ubuntu 24.04 or Debian 12), leave out the `ssh-mldsa44-ed25519` lines, as explained [below](#known_hosts-lines). Do not use `ssh-keyscan` to fill it: its output is not authenticated.
 
 Our servers do not support OpenSSH's `UpdateHostKeys` extension, so clients do not pick up the new keys on their own.
 
@@ -143,7 +148,10 @@ ssh.hf.jobs ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDEjB+RXNBeumnwUxWByi8U+MpVKC0Co
 ssh.hf.jobs ssh-mldsa44-ed25519 AAAAE3NzaC1tbGRzYTQ0LWVkMjU1MTkAAAVAXZD9Pc3wUos1HIi6v2gKXtnd1Sq24r4qt67YEin0qn8A9lpVJRVOfPBoibmBUcXHYSl0iRF/qS8Xmh/t/knWl5Wwx5Giq+NiskLbLU6+1oHcuUfGWKb70Bwvb8SbDoWRVjswrQ8n4sjdmlIBJwYY8gkgjqxP0VCjkl41+4fBhLDTgv9126/G8Vu9Tsna1xe5cq79td9vnFOGA+sdWkg3WoCC2qhROaxxp928Bf/WQ0YErEVtoTXnUlcdqiUqRQw6vCySH88UYGsMwdLxW9Ll4BbC3W/U72gxoMaEsW+AzB6zXGDKaRZY2m0IetYt0QhqA5VdqNImCGGbrY2j5g6HIm6M0hg9BQwVVdYyKCf8Y41K+vo9piW4rySO1bc0rzGTYkLOxG661cx+oT1ppSpxe8uSFWjXP9E6A9ZAgy5Gu0F7EQ3WIkIxXANUlVo5nkLDo5gLYvkFQr+OSbH9CFRfL2CUnQDX55FkqknHS39mTAKhtsJDHKqLPDKfX1Q48u+e8ftbOUlcWuHJrOzAG4c0QETkRuRLt/u7K6MQiGVPiIGG7nM5ljLOCf5tQ7C+owNlrn6D5jFIza89eC13u6PO4uQqCC0qdZVqr/N5lcIOw3XtaMyNCLzlpwtqQ6svv3WSojnqU+6vQhfgtUTYyKEdu9zTNDcnQpLpM2Z7K97hbr2QeibLQnokkgpQovM+FEdNgxfHSiAhbQpc5Ns2Omc0EgrXACNlnVt6HiDEAphjvo2Edx5FY5DP2Ng47MPIO1R+PTsfEP3+fIe8MxlGI28GlAU11OZpmgaGwdN53rwDF9IXmCORykFanU3RfLoffsWFu+Tt2f6daHbjsLbQddbS1Z0Y7Wl1Xhh9l4X985K3ceyba7KskDA4+aZG0I4TBszoQN8Kzq6RROPu1My9KY8VKQSXm1gs6OJ70eALm4+mwzhnvYLK8pxcJ7FTZrQNJ8jqB2sSIBJibJ/380yVY5dCft501HuTIc1/7gtXKylRyVCl6AWODfkIkA4xvQ07Sv16oF/wCu69N+iIfJOTQGQ7EWKRAKWbbQpcYpFm5Exa+Etf6z8DKfrzS95YfqkZzxV2mQIAVBF1EnRi7KlsAoISpWinqaadegaA5ZGDaUoCHGLUkVsBaIQrZu0tGGTO4oOqO1TDn0BDxSWTyKTYsMnpPLfBxL3V8OPkHoTo+EPdsaJOq6mVspZ8eaFjGVMULGz2CC8LR1ofRvd8Rkazb4WMgeemX477yQ/od+b8IjhkbfafOLqocoaJGQJg40c8G3lhO0uLwTa/vOZnR76uBoMKKjo/urladKiQljYzvjJ6Xynbl4IPbzXbB/j9X3n7n3tMjTpRPmPxftJqY76uQVtQ9kDgYuNF7NEkylOq/X9JKrUc4C/m8RgqzSIdeGVenbObHG6cCID/liOs9rTeaGlWc3iTE467/Qj+2A0jyByg8lUhpuvt0Li51o5MiV45mA/uwYQt6X4U6sDxdyLHrpsTgxDYMY9Ef05oieXlkFFcaFMJsRlDAA16BLMCfjA/vg9uw2zfYDYgOffLoo7ekssL6wCLZAPkjCjyLnTApsiQ8pErgCI2Sqi/IwV0Vsz0ZFgROHIrrhTPfk9cD2fBb/iT5EfA8yQ9sTY5GvJsUMuW3zK81apEnHcRjmZgvSCLtfX2wTbYudjkR1zjFCCqm2Cbd674/lV5FuvKzjSeSLtLIr/UF1f5n9WpkgO5fVZKdIl9gZGl/ZBXGDCQsU6mWuwinsyEp62uOGrXblICfC3yXrjOBQztZ4IUtLyp1ZC7jmWd
 ```
 
-The `ssh-rsa` in the `hf.co` lines is the type of the public key, not the SHA-1 signature algorithm. Clients older than OpenSSH 10.6 ignore the `ssh-mldsa44-ed25519` lines.
+The `ssh-rsa` in the `hf.co` lines is the type of the public key, not the SHA-1 signature algorithm.
+
+> [!WARNING]
+> Add the `ssh-mldsa44-ed25519` lines only if your client supports them: `ssh -Q key | grep -x ssh-mldsa44-ed25519` prints the type with OpenSSH 10.6 or later. Older clients can still connect with these lines in the file, but `ssh-keygen -R` and `ssh-keygen -H` then refuse the whole file and leave it unchanged, for every host. If this already happened, remove the `ssh-mldsa44-ed25519` lines from your `known_hosts` file.
 
 ## Why post-quantum SSH, and why now
 
