@@ -7,6 +7,8 @@ authors:
 
 # Post-quantum SSH on the Hub
 
+> **Edit (December 9, 2026):** with OpenSSH older than 10.6, do not add the `ssh-mldsa44-ed25519` lines to your `known_hosts` file: `ssh-keygen -R` and `ssh-keygen -H` then refuse the whole file, for every host. We updated the [commands below](#on-your-machine) to skip these lines on older clients. If you already added them, remove them from your `known_hosts` file. Thanks to the reader who reported it!
+
 
 On **Wednesday, December 9, 2026 at 09:00 UTC**, we will rotate the SSH host keys of `hf.co` (Git over SSH), `ssh.hf.space` (Spaces) and `ssh.hf.jobs` (Jobs). Each new set includes a post-quantum host key. You can optionally use post-quantum SSH keys on your account.
 
