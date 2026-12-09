@@ -109,7 +109,9 @@ uv run baseline.py
 
 <figure class="image text-center">
   <img class="mx-auto" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/recall-eval/baseline-ceiling.svg" alt="Horizontal chart of the recall-eval baseline across all six sets: on sharegpt chat, BM25 and cross-encoder reranking reach 96 percent found@8 against a 97 percent top-30 ceiling, while on coding-agent transcripts BM25's top 30 contains no message with the answer for 19 to 33 percent of questions." width="95%">
-  <figcaption>Single-message BM25 and cross-encoder reranking across the six sets.</figcaption>
+  <figcaption style="text-align: center;">
+    <em>Single-message BM25 and cross-encoder reranking across the six sets.</em>
+  </figcaption>
 </figure>
 
 The split between the `sharegpt` chats and coding-agent transcripts shows up right away. BM25's top 30 messages contain an answer for almost every `sharegpt` question, and reranking puts an answer in the top 8 for nearly all of them. On coding-agent transcripts, many questions have no message containing the answer in BM25's top 30, so the reranker never sees it.
@@ -118,7 +120,9 @@ Swapping in other cross-encoders with `uv run baseline.py --rerankers` improves 
 
 <figure class="image text-center">
   <img class="mx-auto" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/recall-eval/baseline-rerankers.svg" alt="Horizontal chart of five open cross-encoder rerankers on funes-memory, from 23M to 600M parameters: BM25 reaches 47 percent found@8 and the rerankers 54 to 58 percent against a 67 percent top-30 ceiling, with the best MRR (0.398) for gte-reranker-modernbert-base, the reranker funes uses." width="95%">
-  <figcaption>Five open cross-encoders reranking BM25's top 30 messages on <code>funes-memory</code>.</figcaption>
+  <figcaption style="text-align: center;">
+    <em>Five open cross-encoders reranking BM25's top 30 messages on <code>funes-memory</code>.</em>
+  </figcaption>
 </figure>
 
 ## Scoring funes on recall-eval
@@ -129,14 +133,18 @@ Fair warning: funes was tuned on this dataset, so it is playing at home here. Al
 
 <figure class="image text-center">
   <img class="mx-auto" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/recall-eval/funes-vs-baseline.svg" alt="Comparison of BM25, reranked BM25, and funes 1.14.0 across all six sets on found@8, MRR, and median reply size: funes reaches 82 to 92 percent found@8 on the four coding-agent sets and 98 to 99 percent on sharegpt." width="95%">
-  <figcaption><code>funes 1.14.0</code> at its default settings (8 hits reranked from 30 candidates) compared with the single-message baseline.</figcaption>
+  <figcaption style="text-align: center;">
+    <em><code>funes 1.14.0</code> at its default settings (8 hits reranked from 30 candidates) compared with the single-message baseline.</em>
+  </figcaption>
 </figure>
 
 To see what each piece contributes, we also scored `funes 1.14.0` with the reranker or the pool shares turned off, against the same hybrid index on each set, and counted the answers that only the exchange framing shows:
 
 <figure class="image text-center">
   <img class="mx-auto" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/recall-eval/funes-ablations.svg" alt="Three-panel chart of funes 1.14.0 across all six sets: surrounding exchange turns add 15 to 30 percentage points of found@8 on coding-agent transcripts versus at most 1 point on sharegpt, the cross-encoder reranker raises hit@1 on five of six sets (from 26 to 48 percent on funes-memory and from 18 to 49 percent on English sharegpt), and equal block-type pool shares add 4 to 6 points of found@8 on funes-memory and thomasmustier-pi-sessions." width="95%">
-  <figcaption>What exchange framing, cross-encoder reranking and block-type pool shares each add on <code>funes 1.14.0</code>.</figcaption>
+  <figcaption style="text-align: center;">
+    <em>What exchange framing, cross-encoder reranking and block-type pool shares each add on <code>funes 1.14.0</code>.</em>
+  </figcaption>
 </figure>
 
 - **Hybrid semantic and keyword search.** Instead of running BM25 on whole messages, funes chunks each block and fuses semantic search ([`bge-small-en-v1.5`](https://huggingface.co/BAAI/bge-small-en-v1.5), or [`multilingual-e5-small`](https://huggingface.co/intfloat/multilingual-e5-small) when `--multilingual` is set) with BM25 to fill its 30-candidate pool. That brings in passages that use different words for the same concepts: even with the reranker turned off, funes (with exchange framing) already reaches 71% to 86% `found@8` on the four coding-agent sets.
