@@ -39,7 +39,11 @@ The traces for `funes-memory`, `sharegpt` and `swe-chat` ship directly in the re
 
 ## Questions that don't give away the answer
 
-Each question in a `questions*.jsonl` file asks about one concrete thing from past work and points to the exact messages containing the answer. On the coding-agent sets, its `kind` is a `decision` the user stated, an `investigation` the user asked for, or the `verdict` of a test, build or benchmark.
+Each question asks about one thing from past work. On the coding-agent sets, its `kind` is one of:
+
+- `decision`: a choice the user stated
+- `investigation`: something the user asked the agent to check
+- `verdict`: the outcome of a test, build or benchmark
 
 Here is the first entry in `thomasmustier-pi-sessions/questions.jsonl`:
 
@@ -55,11 +59,15 @@ Here is the first entry in `thomasmustier-pi-sessions/questions.jsonl`:
 }
 ```
 
-Message 341 (`quote` shows its first 300 characters) never mentions `pine-of-glass`, `PR #108`, `clickable`, `defensiveness` or `verbosity`: those sit earlier in the session, separated from the finding by 16 tool-call and tool-result messages.
+`gold` points to message 341, which holds the answer but never mentions `pine-of-glass`, `PR #108`, `clickable`, `defensiveness` or `verbosity`. They sit earlier in the session, 16 tool-call and tool-result messages before it.
 
-Every question follows wording rules that limit literal overlap with the messages containing the answer. It is written the way someone would ask weeks later, names its subject explicitly, and avoids first-person references. It carries none of the answer and shares no run of four words (or six Han characters) with the first message listed in `gold`.
+Every question follows wording rules that keep it from matching its answer word for word:
 
-In real projects, an answer is often repeated later in a summary, a commit message, or a follow-up session. `gold` lists the primary message containing the answer first and includes those restatements after it, each identified by its `session_id` and zero-based `message` index, so a tool gets credit whichever valid statement of the answer it returns.
+- It is worded the way someone would ask weeks later, and names its subject.
+- It carries none of the answer.
+- It shares no run of four words (six Chinese characters) with the message containing the answer.
+
+An answer is often repeated later, in a summary, a commit message or a follow-up session. `gold` lists these restatements too, and finding any of them counts.
 
 ## How to score your memory tool on recall-eval
 
@@ -97,11 +105,12 @@ An answer counts as found when one of the first 8 hits shows a message listed in
 
 ## Validating recall-eval with a one-command baseline
 
-To validate the dataset and `score.py`, `recall-eval` ships a simple memory tool in `baseline.py`. It runs keyword search (BM25) over the transcripts, reranks the matches, and scores both versions. Those scores serve as a baseline for comparing your own results.
+To validate the dataset and `score.py`, `recall-eval` ships a simple memory tool in `baseline.py`. Each hit it returns is a single message, and its scores give you a baseline to compare against:
 
-The tool indexes each set's messages in SQLite's FTS5 full-text search (splitting runs of Chinese and Japanese characters into character pairs) and scores BM25's top 8 messages. It then reranks BM25's top 30 messages with a cross-encoder, [`BAAI/bge-reranker-v2-m3`](https://huggingface.co/BAAI/bge-reranker-v2-m3) (reading up to 512 tokens of the question and message together).
+- **BM25:** keyword search with SQLite's full-text index, keeping the top 8 messages
+- **Reranked:** BM25's top 30 messages, reranked by the [`BAAI/bge-reranker-v2-m3`](https://huggingface.co/BAAI/bge-reranker-v2-m3) cross-encoder, keeping the top 8
 
-You can run the memory tool and score its results across all six sets in one command:
+One command runs both on all six sets and scores them:
 
 ```bash
 uv run baseline.py
@@ -114,9 +123,15 @@ uv run baseline.py
   </figcaption>
 </figure>
 
-The split between the `sharegpt` chats and coding-agent transcripts shows up right away. BM25's top 30 messages contain an answer for almost every `sharegpt` question, and reranking puts an answer in the top 8 for nearly all of them. On coding-agent transcripts, many questions have no message containing the answer in BM25's top 30, so the reranker never sees it.
+The `sharegpt` chats and the coding-agent transcripts split right away:
 
-Swapping in other cross-encoders with `uv run baseline.py --rerankers` improves ranking order without breaking that ceiling. Across the five open rerankers compared in the [dataset card](https://huggingface.co/datasets/huggingface/recall-eval), [`Qwen3-Reranker-0.6B`](https://huggingface.co/Qwen/Qwen3-Reranker-0.6B) (0.527 mean MRR) and `bge-reranker-v2-m3` (0.524) lead overall thanks to the Chinese and Portuguese sets, while [`gte-reranker-modernbert-base`](https://huggingface.co/Alibaba-NLP/gte-reranker-modernbert-base) leads on English `funes-memory`. Yet better reranking over whole messages cannot recover what BM25 missed.
+- On `sharegpt`, BM25's top 30 holds the answer for almost every question, and reranking brings it into the top 8.
+- On coding-agent transcripts, BM25's top 30 misses the answer for 19% to 33% of the questions, so the reranker never sees it.
+
+Swapping in other cross-encoders with `uv run baseline.py --rerankers` improves the ranking, but cannot recover those. Of the five open rerankers in the [dataset card](https://huggingface.co/datasets/huggingface/recall-eval):
+
+- [`Qwen3-Reranker-0.6B`](https://huggingface.co/Qwen/Qwen3-Reranker-0.6B) and `bge-reranker-v2-m3` rank best on average across the six sets.
+- [`gte-reranker-modernbert-base`](https://huggingface.co/Alibaba-NLP/gte-reranker-modernbert-base) ranks best on `funes-memory`.
 
 <figure class="image text-center">
   <img class="mx-auto" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/recall-eval/baseline-rerankers.svg" alt="Horizontal chart of five open cross-encoder rerankers on funes-memory, from 23M to 600M parameters: BM25 reaches 47 percent found@8 and the rerankers 54 to 58 percent against a 67 percent top-30 ceiling, with the best MRR (0.398) for gte-reranker-modernbert-base, the reranker funes uses." width="95%">
