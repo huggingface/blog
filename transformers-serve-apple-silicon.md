@@ -77,7 +77,7 @@ matmul weights only and ignoring activations and KV-cache reads. That's inferred
 measured, but it points at decode being limited by moving weights. If that's right, the thing
 to reduce is bytes per weight.
 
-Before chasing that I tried the knobs already there, mostly to rule them out.
+First I tried the knobs already there, to rule them out.
 
 `--continuous-batching` tries to pull a Metal flash-attention kernel from the Hub and died with
 `ImportError: cannot import name 'BaseHTTPResponse' from 'urllib3'` — `kernels` verifies
@@ -131,8 +131,7 @@ Transformers already provides this through [`MetalConfig`](https://huggingface.c
 added in [PR #43934](https://github.com/huggingface/transformers/pull/43934) by Mohamed Mekkouri:
 a first-class quantizer (`quant_method="metal"`) that packs weights into `uint32` with affine scales
 and biases and runs the forward through the same MLX kernel my hand-rolled layer called
-(`affine_qmm_t`), on `main` since February 2026. The gap is that `transformers serve` doesn't
-expose it — my by-hand path was really just reaching the quantizer the CLI leaves out.
+(`affine_qmm_t`), on `main` since February 2026. It just isn't exposed through the serve CLI.
 
 The supported version is a few lines:
 
@@ -172,8 +171,8 @@ The quantizer exists, but getting int8 served for this workload hit a few real e
   the forward raises *"Cannot find a build variant for this system."* My hand-rolled path used
   `version=2`, which has the build — that's why mine ran and the official one didn't. There's an
   open PR updating these kernels ([#49467](https://github.com/huggingface/transformers/pull/49467)).
-- **Batched generation is broken.** `MetalLinear.forward` only computes the first row of a
-  batched (3D) input, so `batch_size > 1` silently corrupts every row after the first
+- **Batched generation is broken** on the versions here. `MetalLinear.forward` only computes the
+  first row of a batched (3D) input, so `batch_size > 1` silently corrupts every row after the first
   ([#47331](https://github.com/huggingface/transformers/issues/47331),
   [#49337](https://github.com/huggingface/transformers/issues/49337); fix in
   [#47970](https://github.com/huggingface/transformers/pull/47970)). Single-stream greedy, which
@@ -224,10 +223,10 @@ sampling add is small here.
 That leaves ~92 ms of forward against llama's 58 ms. My guess is eager per-op dispatch — many
 small Metal launches per pass — but without a per-kernel trace I can't confirm it. The obvious
 fusion, a single Metal RMSNorm kernel for all 61 `LlamaRMSNorm` modules, left greedy output
-unchanged and ran ~1% faster at 34 tokens, ~9% at 512; the gain growing with length looks more
-like activation bandwidth than launch count, so pointwise fusion isn't the win for short prompts.
-Where the rest goes I can't say without the trace, and `torch.mps.profiler.metal_capture` can't
-write a `.gputrace` without full Xcode on this box (workaround in the repo).
+unchanged and ran ~1% faster at 34 tokens, ~9% at 512 — the gain grows with length, which looks
+more like activation bandwidth than launch count. Where the rest goes I can't say without a trace,
+and `torch.mps.profiler.metal_capture` can't write a `.gputrace` without full Xcode on this box
+(workaround in the repo).
 
 ## A Q8_0 Metal kernel, as a side experiment
 
@@ -262,20 +261,19 @@ straight to the GPU without the fp16 round-trip.
 
 Same model and machine, this session.
 
-| path | decode tok/s | warm TTFT | weight memory |
-|---|---|---|---|
-| llama-server, Q8_0 | 31.0 (served) | 58 ms | ~4.9 GB |
-| transformers, fp16 | 15.1 (served) | ~112 ms | 7.5 GB |
-| transformers, int8 — `MetalConfig(bits=8)` | 22.5 (raw gen) | not measured | 3.4 GB |
-| transformers, int8 — hand-rolled MLX | 24.8 raw / 26.3 served | ~92 ms | 4.3 GB |
+| path | decode tok/s | raw prefill | served TTFT | weight memory |
+|---|---|---|---|---|
+| llama-server, Q8_0 | 31.0 (served) | — | 58 ms | ~4.9 GB |
+| transformers, fp16 | 15.1 (served) | ~112 ms | 158 ms | 7.5 GB |
+| transformers, int8 — `MetalConfig(bits=8)` | 22.5 (raw gen) | not measured | not measured | 3.4 GB |
+| transformers, int8 — hand-rolled MLX | 24.8 (raw) / 26.3 (served) | ~92 ms | ~96 ms | 4.3 GB |
 
-llama-server and fp16 are served p50; the int8 rows are raw `generate()`, since the serve CLI
-can't load `MetalConfig` yet. Warm TTFT is the 34-token prompt after warm-up — raw forward for the
-transformers rows, served for llama-server (its forward and served TTFT are within noise); for
-int8 the served TTFT (~96 ms) sits within a few ms of the forward, for fp16 it's higher (158 ms).
-I didn't measure `MetalConfig`'s TTFT. Weight memory is torch `current_allocated` for Transformers
-and `phys_footprint` with mlock for llama-server — different tools; `MetalConfig` and hand-rolled
-run the same kernel but report 3.4 vs 4.3 GB, which I haven't run down.
+Decode and served TTFT are served p50 where marked `(served)`, raw `generate()` otherwise; the
+serve CLI can't load `MetalConfig`, so its served numbers are absent. Raw prefill is the 34-token
+warm forward, measured outside the server. The hand-rolled served TTFT (~96 ms) is steady-state
+after the startup warm-up change. Weight memory is torch `current_allocated` for Transformers and
+`phys_footprint` with mlock for llama-server — different tools; `MetalConfig` and hand-rolled run
+the same kernel but report 3.4 vs 4.3 GB, which I haven't run down.
 
 ## What I'd upstream, and what's left
 
@@ -287,6 +285,6 @@ of quantization), and treating an empty `stop` as no stop instead of rejecting i
 Still open: the decode gap, and a prefill gap that sits in the forward itself (~92 ms against
 58 ms), not the server around it. Correctness is greedy-only, on a handful of FIM prompts.
 
-For code completion in neovim, int8 on Metal — whether through `MetalConfig` once the kernel
-build lands, or the hand-rolled path today — is fast enough and light enough that I'd consider
-running `transformers serve` for it.
+I haven't switched from llama-server: the int8 numbers here come from a patched serve, and what I
+want is that performance through an unmodified `transformers serve` before it becomes my daily
+setup.
