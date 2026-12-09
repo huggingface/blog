@@ -237,17 +237,25 @@ So I timed the raw prefill forward itself, warm, at a few lengths:
 | 128 | 111.9 ms | 1144 |
 | 512 | 389.7 ms | 1314 |
 
-A least-squares fit over the short lengths FIM actually uses is `TTFT ≈ 52 ms + 0.48 ms/token`.
-The ~52 ms fixed part is per-forward dispatch — hundreds of small Metal launches per pass — and
-it's already *below* llama's 58 ms. At a real FIM prompt (8–32 tokens) the warm forward is
-50–74 ms, so the model forward isn't the gap.
+A least-squares fit over the short lengths FIM actually uses is `TTFT ≈ 52 ms + 0.48 ms/token`
+(the fixed part is per-forward dispatch — hundreds of small Metal launches per pass). At a real
+FIM prompt the warm forward is roughly 50–90 ms depending on the run; a 34-token prompt measured
+92 ms here. That's the same order as llama's 58 ms, and the difference is the forward itself, not
+anything around it.
 
-Two things are. First, a cold start: the first prefill is 459 ms against 72.8 ms warm, so about
-**387 ms of one-time Metal kernel compilation** lands on the first completion unless the server
-warms the model on load. Second, the raw warm forward is ~74 ms but the *served* number was
-~155 ms — the ~80 ms in between is outside the model: tokenization, scheduling, detokenize, the
-HTTP round-trip, sampling. I didn't break that down, but that's where the served gap now lives,
-and it points away from the quantization path entirely.
+Two things confirmed that. First, a cold start: the first prefill is 459 ms against ~92 ms warm,
+so **~390 ms of one-time Metal kernel compilation** was landing on the first completion. So I
+added a startup warm-up — one throwaway prefill+decode when the model loads — and it moves that
+cost off the user path: the server logs a 448 ms warm-up at load, the first request then comes
+back in 165 ms instead of ~550, and steady-state settles at ~96 ms. Second, I profiled the
+served path to find the tokenize/schedule/detokenize/HTTP/sampling overhead I'd assumed sat
+between the forward and the wire — and it barely exists: steady-state served TTFT (~96 ms) is
+within a few ms of the raw forward (~92 ms), measured back to back. The earlier ~155 ms served
+number was the cold compile, not a server tax. The whole TTFT budget is the model forward.
+
+So the honest gap to llama-server is in the forward: ~92 ms against 58 ms at this prompt length,
+which the microbench pins on eager per-op dispatch rather than the quant matmul. Closing it means
+fewer, fused Metal launches per pass — torch.compile or a graph — not a better int8 kernel.
 
 I wanted a Metal GPU trace to confirm the dispatch picture per kernel. `torch.mps.profiler.
 metal_capture` exists, but on a Command-Line-Tools box the capture layer isn't even inserted
@@ -316,11 +324,12 @@ excludes prefill, so the hand-rolled served/raw pair (26.3 / 24.8) brackets what
 - **An empty `stop`** is rejected by `transformers serve` instead of treated as no stop; small
   fix.
 
-Still open: the decode gap, and — having now looked at prefill — a served TTFT gap that turns out
-not to be the model forward (raw warm prefill is 50–74 ms at FIM lengths) but a ~387 ms one-time
-kernel compile on the first request and ~80 ms of server-side overhead (tokenize, schedule,
-detokenize, HTTP, sampling). Warming the model on startup and profiling the served path are the
-next steps. Correctness is greedy-only, on a handful of FIM prompts.
+Still open: the decode gap, and — having now looked at prefill — a TTFT gap that is the model
+forward itself (~92 ms against llama's 58 ms at this prompt length), not the server around it:
+profiling the served path showed steady-state TTFT within a few ms of the raw forward, and a
+startup warm-up moved the ~390 ms one-time kernel compile off the first request. Closing the
+forward gap is a fusion / graph-capture problem, not a quantization one. Correctness is still
+greedy-only, on a handful of FIM prompts.
 
 For code completion in neovim, int8 on Metal — whether through `MetalConfig` once the kernel
 build lands, or the hand-rolled path today — is fast enough and light enough that I'd consider
