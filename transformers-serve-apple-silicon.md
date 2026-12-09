@@ -284,17 +284,20 @@ straight to the GPU without the fp16 round-trip.
 
 Same model and machine, this session.
 
-| path | decode tok/s | weight memory |
-|---|---|---|
-| llama-server, Q8_0 | 31.0 (served) | ~4.9 GB |
-| transformers, fp16 | 15.1 (served) | 7.5 GB |
-| transformers, int8 — `MetalConfig(bits=8)` | 22.5 (raw gen) | 3.4 GB |
-| transformers, int8 — hand-rolled MLX | 24.8 raw / 26.3 served | 4.3 GB |
+| path | decode tok/s | warm TTFT | weight memory |
+|---|---|---|---|
+| llama-server, Q8_0 | 31.0 (served) | 58 ms | ~4.9 GB |
+| transformers, fp16 | 15.1 (served) | ~112 ms | 7.5 GB |
+| transformers, int8 — `MetalConfig(bits=8)` | 22.5 (raw gen) | not measured | 3.4 GB |
+| transformers, int8 — hand-rolled MLX | 24.8 raw / 26.3 served | ~92 ms | 4.3 GB |
 
 llama-server and fp16 are served p50; the int8 rows are raw `generate()`, since the serve CLI
-can't load `MetalConfig` yet. Weight memory is torch `current_allocated` for Transformers and
-`phys_footprint` with mlock for llama-server — different tools. The `MetalConfig` and hand-rolled
-rows run the same kernel but report 3.4 vs 4.3 GB, which I haven't run down.
+can't load `MetalConfig` yet. Warm TTFT is the 34-token prompt after warm-up — raw forward for the
+transformers rows, served for llama-server (its forward and served TTFT are within noise); for
+int8 the served TTFT (~96 ms) sits within a few ms of the forward, for fp16 it's higher (158 ms).
+I didn't measure `MetalConfig`'s TTFT. Weight memory is torch `current_allocated` for Transformers
+and `phys_footprint` with mlock for llama-server — different tools; `MetalConfig` and hand-rolled
+run the same kernel but report 3.4 vs 4.3 GB, which I haven't run down.
 
 ## What I'd upstream, and what's left
 
