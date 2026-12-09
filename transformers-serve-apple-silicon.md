@@ -7,9 +7,9 @@ authors:
 
 # Running transformers serve for local code completion on Apple Silicon
 
-XXX I've discovered MetalConfig after this, so currently re-doing that part
-
-*An int8 weight-only Metal path brings `transformers serve` within ~1.2x of llama.cpp for single-user code completion on Apple Silicon, at matched precision.*
+*Transformers already ships an int8 quantizer for Apple Silicon (`MetalConfig`). I found
+that out after reimplementing most of it. Here's the benchmark, the parts that are still
+rough, and what I learned about measuring any of it.*
 
 I use a small code model for fill-in-the-middle completion in neovim. It ran behind Ollama
 for a while, then I moved it to a `llama-server` launchd service, which is fast and light
@@ -17,10 +17,10 @@ and uses the Metal backend without much fuss. The model is JetBrains' Mellum-4b-
 quantized to Q8_0 as a GGUF file.
 
 Transformers ships its own inference server, `transformers serve`, and I spend enough time
-in that codebase that I wanted to know what it would cost me to run it instead. Same
-machine, same model, same editor workload. This is what I found over a few days of poking
-at it. It's one model on one machine at batch size one, an Apple Silicon Mac, 32 GB
-unified memory, MPS backend, so treat the numbers as a case study, not a benchmark.
+in that codebase that I wanted to know what it would cost me to run it instead. Same machine,
+same model, same editor workload. This is what I found over a few days of poking at it. It's
+one model on one machine at batch size one, an Apple Silicon Mac, 32 GB unified memory, MPS
+backend, so treat the numbers as a case study, not a benchmark.
 
 ## What is a FIM model
 
@@ -56,58 +56,60 @@ Same Q8_0 GGUF through both:
 llama-server mmaps rather than materializing weights, so it has no load spike; the metrics and
 tools are explained in the next section.)
 
-The precision column matters. `transformers serve` reads the GGUF but dequantizes it to
-fp16 on load; it has no 8-bit runtime on Metal (`bitsandbytes` has no Metal/MPS backend). The
-gap is then partly precision, partly engine, and the precision part I could change.
+The precision column matters. `transformers serve` reads the GGUF but dequantizes it to fp16
+on load. Its `--quantization` flag only offers bitsandbytes (`bnb-4bit` / `bnb-8bit`), which
+has no Metal backend, so out of the box the server runs the GGUF in fp16. That is 8-bit
+llama.cpp against fp16 Transformers, and the gap is partly precision, partly engine. The
+precision part is the one I could change — and, as it turned out, the one Transformers already
+changes for you, through a quantizer the serve CLI just doesn't expose. More on that below;
+first, where the time and memory go.
 
 Configuration for everything below: Apple M5, 32 GB, macOS 26.5.1; PyTorch 2.15.0,
 Transformers 5.27.0.dev0, kernels 0.19.1, gguf 0.19.0; llama.cpp 0.9.0 (b12110) with
-`-c 2048 -ngl 99 -fa on`; model `JetBrains/Mellum-4b-base` as a Q8_0 GGUF. The benchmark
-client and the memory/profile scripts are in the repo accompanying this post; served numbers
-are single-request `/v1/completions`, p50 over 16 requests after 2 warmup, and the `stop`
-field is omitted (see below). Numbers are from one session; expect a few percent of
-run-to-run and session-to-session variation on this machine.
+`-c 2048 -ngl 99 -fa on`; model `JetBrains/Mellum-4b-base` (bf16, and its Q8_0 GGUF). Served
+numbers are single-request `/v1/completions`, p50 over 16 requests after 2 warmup, `stop`
+omitted. Numbers are from one session; expect a few percent of variation on this machine.
 
 ## Measuring memory on macOS
 
 I looked at memory first, and spent longer than expected just getting a comparable number.
 
 `ps` RSS said llama-server used about 4.9 GB, which looked right, and `transformers serve`
-about 0.3 GB, which is nonsense for a loaded model. llama.cpp mmaps its weights, so they
-show up as resident file-backed pages; Transformers puts them in anonymous and MPS
-allocations that RSS doesn't count the same way. macOS `phys_footprint` flips the bias:
-Transformers showed ~12.3 GB, but llama-server's mmapped weights are mostly absent from it
-because it excludes clean file-backed pages. Forcing llama-server resident with
-`--load-mode mlock` brought its `phys_footprint` up to match its RSS at ~4.9 GB.
+about 0.3 GB, which is nonsense for a loaded model. llama.cpp mmaps its weights, so they show
+up as resident file-backed pages; Transformers puts them in anonymous and MPS allocations that
+RSS doesn't count the same way. macOS `phys_footprint` flips the bias: Transformers showed
+~12.3 GB, but llama-server's mmapped weights are mostly absent from it because it excludes
+clean file-backed pages. Forcing llama-server resident with `--load-mode mlock` brought its
+`phys_footprint` up to match its RSS at ~4.9 GB.
 
 So three numbers disagree by gigabytes on this platform: `ps` RSS, `phys_footprint`, and the
-torch allocator's own `current_allocated_memory` / `driver_allocated_memory`.
+torch allocator's own `current_allocated_memory` / `driver_allocated_memory`. I use the torch
+allocator for Transformers weights and `phys_footprint` (with mlock) for llama-server, and
+keep them labeled.
 
 ## Profiling the fp16 decode path
 
 Running `model.generate()` directly matched the HTTP throughput, so the serving loop wasn't
 the cost. Prefill of the 34-token prompt was ~112 ms; steady-state decode was ~73 ms/token.
 The fp16 matmul weights are ~7 GB, and at batch one each is read once per token (the
-token-embedding table is gathered, not fully read), so ~7 GB over 73 ms is ~100 GB/s,
-counting matmul weights only and ignoring activations and KV-cache reads. That's inferred
-rather than measured, but it points at decode being limited by moving weights. If that's
-right, the thing to reduce is bytes per weight.
+token-embedding table is gathered, not fully read), so ~7 GB over 73 ms is ~100 GB/s, counting
+matmul weights only and ignoring activations and KV-cache reads. That's inferred rather than
+measured, but it points at decode being limited by moving weights. If that's right, the thing
+to reduce is bytes per weight.
 
 Before chasing that I tried the knobs already there, mostly to rule them out.
 
-`--continuous-batching` tries to pull a Metal flash-attention kernel from the Hub, and it
-died with `ImportError: cannot import name 'BaseHTTPResponse' from 'urllib3'`. Nothing to do
-with Metal: `kernels` verifies signatures through `sigstore` → `python-tuf`, which imports
-`BaseHTTPResponse`, a urllib3 2.x symbol. The installed urllib3 was 1.26, held there by
-Transformers' own `dev`/`quality`/`testing` extras. Bumping it let the kernel load, at which
-point it reported no block-table support and fell back to a varlen path — some gain on
-four-stream aggregate throughput, nothing for single-stream, which is what I cared about.
+`--continuous-batching` tries to pull a Metal flash-attention kernel from the Hub, and it died
+with `ImportError: cannot import name 'BaseHTTPResponse' from 'urllib3'`. Nothing to do with
+Metal: `kernels` verifies signatures through `sigstore` → `python-tuf`, which imports
+`BaseHTTPResponse`, a urllib3 2.x symbol, while Transformers' own `dev`/`quality`/`testing`
+extras pin urllib3 below 2. Bumping it let the kernel load, at which point it reported no
+block-table support and did nothing for single-stream decode.
 
-`--compile` recompiled per shape (several seconds each) and moved single-stream fp16 only
-within noise. `--dtype float32` ran the machine out of memory during load — the
-fp32 weights are ~16 GB and it got OOM-killed mid-materialization after a few GB of swap.
-That's when I wrote a small memory watchdog that kills the server if its footprint crosses a
-threshold, and left it running for the rest of the work.
+`--compile` moved single-stream fp16 only within noise. `--dtype float32` ran the machine out
+of memory during load — the fp32 weights are ~16 GB and it got OOM-killed after a few GB of
+swap. That's when I wrote a small memory watchdog that kills the server if its footprint
+crosses a threshold, and left it running for the rest of the work.
 
 None of these closed the precision gap, so I went looking for an 8-bit matmul that runs on
 Metal.
@@ -126,144 +128,93 @@ wq, scales, biases = km.quantize(weight, group_size, bits)   # bits=8
 
 Q8_0 and this kernel's format differ: Q8_0 stores 8-bit weights in blocks of 32 with one fp16
 scale per block and no zero-point, the MLX kernel does affine quantization with a scale and
-zero-point per group. `km.quantize` repacks the dequantized weights into the MLX layout, so
-using it means a requantization step. I microbenchmarked its int8 matmul against fp16 for this
-model's shapes, batch one, group size 64:
+zero-point per group. `km.quantize` repacks the dequantized weights into the MLX layout. I
+microbenchmarked its int8 matmul against fp16 for this model's shapes, batch one, group size
+64:
 
-| matmul | fp16 | int8 | speedup | max abs err |
-|---|---|---|---|---|
-| qkv/o 3072×3072 | 0.215 ms | 0.075 ms | 2.9× | 0.025 |
-| gate/up 8256×3072 | 0.411 ms | 0.252 ms | 1.6× | 0.024 |
-| down 3072×8256 | 0.404 ms | 0.249 ms | 1.6× | 0.031 |
-| lm_head 98304×3072 | 4.81 ms | 2.63 ms | 1.8× | 0.028 |
+| matmul | fp16 | int8 | speedup |
+|---|---|---|---|
+| qkv/o 3072×3072 | 0.215 ms | 0.075 ms | 2.9× |
+| gate/up 8256×3072 | 0.411 ms | 0.252 ms | 1.6× |
+| down 3072×8256 | 0.404 ms | 0.249 ms | 1.6× |
+| lm_head 98304×3072 | 4.81 ms | 2.63 ms | 1.8× |
 
-(Error is the affine format's quantization error against fp16, a different quantity from the
-native kernel's numerical error later; absolute ms vary ~10% run-to-run, so don't compare the
-two tables cell by cell.)
+Faster everywhere, enough to wire in.
 
-Faster everywhere, and good enough to wire in rather than write my own.
+## I reinvented MetalConfig
 
-## Swapping in quantized linears
+I wrote an `nn.Linear` replacement that quantizes its weight once and calls
+`km.quantized_matmul` in `forward`, walked the model, and swapped every eligible linear — 211
+of them. Whole-model `generate()` went from 14.4 tok/s at fp16 to 24.8 with the int8 linears,
+and greedy output was token-identical to fp16 across four FIM prompts. Current-allocated weight
+memory dropped from 7.5 GB to 4.3 GB.
 
-I wrote an `nn.Linear` replacement that quantizes its weight once and calls the kernel in
-`forward` (simplified; bias handling omitted):
+Then I found that Transformers already does this. [`MetalConfig`](https://huggingface.co/docs/transformers/main/en/quantization/metal),
+added in [PR #43934](https://github.com/huggingface/transformers/pull/43934) by Mohamed
+Mekkouri, is a first-class quantizer (`quant_method="metal"`) that packs weights into `uint32`
+with affine scales and biases and runs the forward through the **same** MLX kernel. Its
+`MetalLinear.forward` calls `affine_qmm_t` from `kernels-community/mlx-quantization-metal-kernels`
+— the op my hand-rolled layer called. It has been on `main` since February 2026, in the exact
+checkout I was benchmarking. I just never looked past the serve CLI's `--help`.
 
-```python
-def forward(self, x):
-    orig = x.shape
-    x2 = x.reshape(-1, self.in_features).to(torch.float16)
-    y = km.quantized_matmul(
-        x2, self.wq, self.scales, self.biases,
-        transpose=True, group_size=self.group_size, bits=self.bits,
-    )
-    y = y.reshape(*orig[:-1], self.out_features)
-    return y.to(x.dtype)
-```
-
-Then I walked the model and swapped every eligible linear — 211 of them, since the group size
-divides every input dimension. Whole-model `generate()` (offline, median of
-five runs) went from 14.4 tok/s at fp16 to 24.8 with the int8 linears, and greedy output was
-token-identical to fp16 across four FIM prompts — a consistency check on short outputs, not a
-quality claim. Through the serve flag, single-stream came out around 26 tok/s.
-
-Back to memory. The int8 server's `phys_footprint` was ~8–9 GB, better than fp16's ~12 GB but
-higher than 8-bit weights should need, and I nearly started building a loader to chase it. The
-torch allocator says 4.27 GB (4.24 GB in parameters and buffers) against 7.54 GB at fp16, both
-reproducible. The extra `phys_footprint` is MPS driver allocations (`driver_allocated_memory`
-~5.4–6.8 GB) and process overhead, not the GGUF mmap, which is released after load and
-excluded from `phys_footprint` anyway — llama-server reports 1.46 GB while a 4.3 GB GGUF is
-mapped. By the allocator the int8 weights land near llama-server's ~4.9 GB of resident
-weights, measured differently.
-
-## The fp16 load spike
-
-Steady state was fine; loading wasn't. `load_gguf_checkpoint` dequantizes every tensor into
-a full fp16 state dict, then copies it into the model, so both exist at once. Load peaked
-around 18 GB by `phys_footprint` — the same spike the float32 attempt had turned into an OOM.
-Converting after load can't help, because the spike is inside `from_pretrained` before my
-code runs.
-
-So I replaced the load path. Build the model on `meta`, where the parameters exist as meta
-tensors with no allocated storage, then read the GGUF one tensor at a time and place each one
-before moving on (lightly simplified; MoE handling and some guards elided):
+The supported way to get what I built by hand is a few lines:
 
 ```python
-with init_empty_weights():
-    model = AutoModelForCausalLM.from_config(config)      # params are meta tensors: no storage
+from transformers import AutoModelForCausalLM, MetalConfig
 
-for tensor in reader.tensors:
-    weights = dequantize(tensor.data, tensor.tensor_type)        # numpy fp32
-    result = processor.process(weights=weights, name=tensor.name,
-                               tensor_key_mapping=name_map, parsed_parameters=None)  # un-permutes q/k
-    weights, gname = result.weights, result.name
-    if gname is None or gname not in name_map:
-        continue
-    hf_name = name_map[gname]                                    # e.g. ...self_attn.q_proj.weight
-    mod_name, _, attr = hf_name.rpartition(".")                  # "...q_proj", "weight"
-    module = model.get_submodule(mod_name)
-    w = torch.from_numpy(np.copy(weights)).to(dtype)
-    if isinstance(module, nn.Linear) and module.in_features % group_size == 0:
-        parent_name, _, child = mod_name.rpartition(".")
-        shim = type("W", (), {"weight": w.to(device), "bias": None})()
-        setattr(model.get_submodule(parent_name), child, MlxQuantLinear(shim, group_size, bits))
-    else:
-        module._parameters[attr] = nn.Parameter(w.to(device))
-
-model.to(device)   # from_config put buffers (rotary inv_freq) on CPU; move them to the GPU
+model = AutoModelForCausalLM.from_pretrained(
+    "JetBrains/Mellum-4b-base",
+    quantization_config=MetalConfig(bits=8, group_size=64),
+    device_map="mps",
+)
 ```
 
-The `processor.process` call matters: for llama models it un-permutes the Q and K
-projections, and skipping it corrupts attention. `from_config` pre-materializes a couple of
-buffers — the rotary `inv_freq` and `original_inv_freq` — and the output embeddings aren't
-tied, so I assumed the weights were the only thing to place. That was wrong (the
-`model.to(device)` above is the fix), and it took the profiler to notice.
+Running this on Mellum, `MetalConfig` quantizes the bf16 checkpoint on load and the model comes
+up at ~3.4 GB current-allocated (4.5 GB in parameters), about half of fp16, confirming the
+memory side through the official path. (I have not yet pinned `MetalConfig`'s exact decode tok/s
+on this machine — see the rough edges below — but since the forward is the same kernel op as my
+hand-rolled version, I expect it to land at the ~25 tok/s I measured there. I'll update this
+once I have the number.)
 
-Load peak, as `phys_footprint` during load, dropped to ~10 GB for the streaming path against
-~18 GB for a plain fp16 load. Convert-after-load is worse than either, ~20 GB, because it
-holds the full fp16 model while building the int8 copy. But the streaming path decoded about
-12% slower than convert-after-load in `generate()` (21.9 versus 24.8 tok/s), reproducibly,
-which shouldn't happen when the weights are identical.
+## Where it's still rough
+
+The quantizer exists, but getting int8 served for this workload hit a few real edges:
+
+- **`transformers serve` doesn't expose it.** The CLI's `--quantization` only accepts
+  `bnb-4bit` / `bnb-8bit`. There's no `--quantization metal`, so the on-the-fly path I wanted
+  isn't reachable from the server. A saved metal checkpoint (`save_pretrained`) carries its
+  quant config and *should* load quantized through `from_pretrained`, which is what serve uses
+  — so pre-quantizing and serving the checkpoint looks like the way in today. Exposing `metal`
+  on the CLI is the obvious small fix.
+- **It can't quantize a GGUF.** Passing `quantization_config` with `gguf_file` raises *"You
+  cannot combine Quantization and loading a model from a GGUF file"*, and a GGUF-loaded model
+  isn't serializable, so you can't dequantize-then-save either. You quantize from the original
+  bf16 checkpoint, not from the GGUF most people have locally.
+- **The kernel version is currently broken on torch 2.15.** `MetalConfig` pins the kernel at
+  `version=1`, and that revision has no build variant for torch 2.15 on the Hub right now, so
+  the forward raises *"Cannot find a build variant for this system."* My hand-rolled path used
+  `version=2`, which has the build — that's why mine ran and the official one didn't.
+- **The fp16 load spike.** Whichever path you take, quantizing on load first materializes the
+  full-precision weights. `load_gguf_checkpoint` builds an fp16 state dict and copies it into
+  the model, peaking around 18 GB by `phys_footprint`; quantizing after that peaks higher still.
+  Building the model on `meta` and streaming the GGUF one tensor at a time — dequantize, place,
+  move on — keeps the peak to ~10 GB without ever holding the full fp16 copy, which is
+  independent of quantization and would help any backend.
 
 ![Three GGUF loading paths and their peak macOS phys_footprint during loading (measured peak, single run): standard loading peaks ~18 GB and produces an FP16 model; convert-after-load peaks ~20 GB and streaming ~10 GB, both producing the INT8 model.](https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/transformers-serve-apple-silicon/loading-paths.svg)
 
-## Profiling the int8 decode gap
+One aside from writing my own loader: it decoded ~12% slower than loading-then-converting, for
+identical weights, because it left the rotary `inv_freq` buffers on the CPU — `from_config`
+materializes them there and my tensor loop only touched weights. `model.to(device)` fixes it.
+`MetalConfig` loads through `from_pretrained` and doesn't have this problem, but it's a good
+reminder that "correct output" doesn't mean "correct device placement."
 
-To find the 12% I profiled the streaming decode with `torch.profiler`. The step showed the
-CPU busy for essentially the whole ~40 ms — summed self-CPU time close to wall time — with
-one operator dominating: `aten::copy_` and `aten::_to_copy` at about 94% of self-CPU, while
-the quantized-matmul kernel op was ~2.3 µs per call. (These are PyTorch operator invocations,
-not Metal kernel launches, which the profiler doesn't surface on this backend.)
+## A Q8_0 Metal kernel, as a side experiment
 
-The obvious read was fp16↔fp32 casts around each matmul, since the MLX kernel computes in
-float32. A microbenchmark supported it: for the 3072×3072 shape the matmul took 73.8 µs with
-float32 activations versus 117.6 µs with float16. But float32 didn't help end to end —
-float16 25.3 tok/s, float32 23.0, and ~0.9 GB more memory — because it also makes the
-non-matmul work (norms, attention, residuals) heavier.
-
-The culprit turned out to be the loader. It had left the rotary `inv_freq` buffers on the CPU,
-so the rotary embedding ran there each decode step and the CPU blocked on it synchronously,
-which the profiler charged to the copies around it. Adding `model.to(device)` at the end of the
-loader moves those buffers onto the GPU. After that, streaming decode matches
-convert-after-load (24.8 raw, ~26 served), and the same profile looks different: summed
-self-CPU drops from ~38 ms to ~2.5 ms per token, `aten::copy_` falls to ~6%, and the top
-self-CPU op is the kernel dispatch. The CPU is idle for the rest of the step, so it isn't the
-bottleneck; the remaining time is off-CPU, which this profiler can't break down. The earlier
-copy-cast reading was wrong — the copies were the symptom of a buffer on the wrong device.
-
-That leaves the gap to llama-server, about 26 against 31 tok/s here, and I didn't establish
-where it goes. I'm assuming GPU matmul time with the un-fused norms, attention and rotary that
-llama.cpp fuses in Metal adding to it, but the CPU profiler can't confirm either part.
-Dividing ~4 GB of int8 matmul-weight reads per token by the per-token times puts llama around
-130 GB/s effective and this around 110 GB/s, derived rather than measured.
-
-## Writing a Q8_0 Metal kernel
-
-Separately, I wanted to see how hard a kernel that reads Q8_0 directly would be, since the
-affine path means that requantization step, and `compile_shader` made it approachable.
-
-A naive one-thread-per-row GEMV was correct but slower than the MLX kernel. A version with one
-simdgroup per row — 32 lanes striding over the blocks, `char4`/`half4` loads, a `simd_sum`
-reduction — reached parity (inner loop; kernel signature and setup omitted):
+The MLX kernel requantizes GGUF weights into its affine layout. I wanted to see how hard a
+kernel that reads Q8_0 directly would be, since `compile_shader` made it approachable. A naive
+one-thread-per-row GEMV was correct but slower than MLX. A version with one simdgroup per row,
+`char4`/`half4` loads and a `simd_sum` reduction reached parity:
 
 ```c
 for (uint b = lane; b < nb; b += 32) {                 // 32 lanes stride over K/32 blocks
@@ -282,62 +233,44 @@ acc = simd_sum(acc);
 if (lane == 0) y[row] = acc;
 ```
 
-| matmul | fp16 | naive | simd | MLX affine |
-|---|---|---|---|---|
-| qkv/o 3072×3072 | 0.247 | 0.120 | 0.069 | 0.069 |
-| gate/up 8256×3072 | 0.473 | 0.311 | 0.216 | 0.217 |
-| down 3072×8256 | 0.419 | 0.426 | 0.221 | 0.213 |
-| lm_head 98304×3072 | 4.74 | 3.36 | 2.54 | 2.68 |
-
-(ms/call, M=1, single run; all four columns from the same run, unlike the earlier table.)
-Within ~10% of MLX on most shapes, a little faster on `lm_head`, error ~0.002 against a
-Q8_0-dequantized reference — it computes Q8_0 directly rather than requantizing into the affine
-format. I put it up as [`tarekziade/metal-q8_0-gemv`](https://huggingface.co/tarekziade/metal-q8_0-gemv),
-MIT. It's GEMV-only; prefill falls back to a dequantized matmul, and I haven't wired it into
-serving, so it has no end-to-end numbers.
+Within ~10% of MLX on most shapes, a little faster on `lm_head`, and exact for Q8_0 rather than
+requantized. It's at [`tarekziade/metal-q8_0-gemv`](https://huggingface.co/tarekziade/metal-q8_0-gemv),
+MIT, GEMV-only, not wired into anything. It would only matter if a loader wanted to feed GGUF
+Q8_0 blocks straight to the GPU without the fp16 round-trip.
 
 ## Summary of measurements
 
-Same model and machine, this session; decode and TTFT are served (see the configuration
-above). The memory columns measure different things and aren't interchangeable.
+Same model and machine, this session; decode and TTFT are served. int8 figures are from the
+MLX kernel via my hand-rolled layer (`MetalConfig` uses the same op; its exact served tok/s is
+pending the kernel-build fix above).
 
-| path | decode tok/s | TTFT | current_allocated | load peak (phys_footprint) |
-|---|---|---|---|---|
-| llama-server, Q8_0 | 31.0 | 58 ms | — | — |
-| transformers, fp16 | 15.1 | 158 ms | 7.54 GB | ~18 GB |
-| transformers, int8 (streaming) | 26.3 | 155 ms | 4.27 GB | ~10 GB |
+| path | decode tok/s | TTFT | weight memory |
+|---|---|---|---|
+| llama-server, Q8_0 | 31.0 | 58 ms | ~4.9 GB |
+| transformers, fp16 | 15.1 | 158 ms | 7.5 GB |
+| transformers, int8 (MLX kernel) | ~25 | ~155 ms | 4.3 GB |
+| transformers, int8 via `MetalConfig(bits=8)` | pending | — | ~4.5 GB (loaded) |
 
-`current_allocated` is the torch MPS allocator (live weight tensors); it isn't meaningful for
-llama-server, which mmaps rather than materializing weights, so its cells are blank. Its
-resident weights are ~4.9 GB (`phys_footprint` with `--load-mode mlock`); without mlock
-`phys_footprint` reports only 1.46 GB, since the mmapped weights are excluded. Load peak is
-`phys_footprint` during load; convert-after-load reaches the same 4.27 GB steady but peaks
-~20 GB.
+Weight memory is torch `current_allocated` for Transformers and `phys_footprint` with mlock for
+llama-server; they come from different tools.
 
 ## What I'd upstream, and what's left
 
-A few pieces aren't specific to this model, int8, or Metal, and are worth proposing on their
-own:
+- **Expose `metal` in `transformers serve`.** The quantizer exists; the CLI just needs a
+  `--quantization metal` path (and probably a group-size option).
+- **Fix the kernel version pin.** `MetalConfig` at `version=1` has no torch-2.15 build on the
+  Hub; bumping it (or publishing the build) unbreaks the official path.
+- **A streaming GGUF loader.** Independent of quantization — building on `meta` and placing
+  tensors one at a time halves the load peak on any backend. A general version has to get buffer
+  placement right (the rotary buffers above).
+- **An empty `stop`** is rejected by `transformers serve` instead of treated as no stop; small
+  fix.
 
-- **The streaming GGUF loader.** Loading currently holds the full fp16 dict and the model's
-  copy at once; building on meta and placing tensors one at a time avoids that and would cut
-  the GGUF load peak on any backend. A general version has to get buffer placement right (the
-  rotary buffers above).
-- **Empty `stop`.** `transformers serve` rejects `stop: []` instead of treating it as no stop
-  the way the OpenAI API and llama.cpp do. Small fix; my client just omits the field.
-- **The urllib3 pin** that breaks continuous batching's kernel loading on a fresh install is a
-  packaging issue: relax the dev-extra `urllib3<2` pin. I'll take that one separately.
+Still open: there's a gap to llama-server, and here it's more in time to first token (~155 ms
+against 58 ms) than in decode. The CPU profiler says the decode step isn't CPU-bound, so the
+time is on the GPU side, which I can't break down without a proper Metal trace. Correctness is
+greedy-only, on a handful of FIM prompts.
 
-The int8-on-MPS runtime is the bigger, less settled question. A serve-only env flag is fine
-for an experiment, but the right home is probably a quantizer backend so `--quantization`
-gains an MPS int8 option that works outside serve. That's the draft PR
-[huggingface/transformers#51932](https://github.com/huggingface/transformers/pull/51932),
-opened as a discussion.
-
-Still open: there's a noticeable gap to llama-server, and here it's more in time to first
-token (155 ms against 58 ms) than in decode (26 against 31 tok/s). I want to look at that with
-a proper Metal trace, which the CPU profiler can't give me, and to try the native Q8_0 kernel
-in the serving path. Correctness is also still greedy-only, on a handful of FIM prompts.
-
-For code completion in neovim, the int8 implementation is now fast enough and uses little
-enough memory that I could consider switching from `llama-server` to `transformers serve`.
+For code completion in neovim, int8 on Metal — whether through `MetalConfig` once the kernel
+build lands, or the hand-rolled path today — is fast enough and light enough that I run
+`transformers serve` for it.
