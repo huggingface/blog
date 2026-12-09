@@ -170,11 +170,11 @@ model = AutoModelForCausalLM.from_pretrained(
 ```
 
 Running this on Mellum, `MetalConfig` quantizes the bf16 checkpoint on load and the model comes
-up at ~3.4 GB current-allocated (4.5 GB in parameters), about half of fp16, confirming the
-memory side through the official path. (I have not yet pinned `MetalConfig`'s exact decode tok/s
-on this machine — see the rough edges below — but since the forward is the same kernel op as my
-hand-rolled version, I expect it to land at the ~25 tok/s I measured there. I'll update this
-once I have the number.)
+up at ~3.4 GB current-allocated (about half of fp16). Decode lands at ~22.5 tok/s with raw
+`generate()`, close to the 24.8 I got by hand, and its greedy output matched fp16 exactly across
+the four prompts — even though it quantizes from the bf16 weights rather than the Q8_0 GGUF. The
+one catch: I had to point the kernel at a build that exists on torch 2.15 to get there (see the
+rough edges below).
 
 ## Where it's still rough
 
@@ -240,19 +240,20 @@ Q8_0 blocks straight to the GPU without the fp16 round-trip.
 
 ## Summary of measurements
 
-Same model and machine, this session; decode and TTFT are served. int8 figures are from the
-MLX kernel via my hand-rolled layer (`MetalConfig` uses the same op; its exact served tok/s is
-pending the kernel-build fix above).
+Same model and machine, this session.
 
-| path | decode tok/s | TTFT | weight memory |
-|---|---|---|---|
-| llama-server, Q8_0 | 31.0 | 58 ms | ~4.9 GB |
-| transformers, fp16 | 15.1 | 158 ms | 7.5 GB |
-| transformers, int8 (MLX kernel) | ~25 | ~155 ms | 4.3 GB |
-| transformers, int8 via `MetalConfig(bits=8)` | pending | — | ~4.5 GB (loaded) |
+| path | decode tok/s | weight memory |
+|---|---|---|
+| llama-server, Q8_0 | 31.0 (served) | ~4.9 GB |
+| transformers, fp16 | 15.1 (served) | 7.5 GB |
+| transformers, int8 — `MetalConfig(bits=8)` | 22.5 (raw gen) | 3.4 GB |
+| transformers, int8 — hand-rolled MLX | 24.8 raw / 26.3 served | 4.3 GB |
 
-Weight memory is torch `current_allocated` for Transformers and `phys_footprint` with mlock for
-llama-server; they come from different tools.
+llama-server and fp16 are served p50; the int8 rows are raw `generate()`, because the serve CLI
+can't load `MetalConfig` yet (above). Served p50 runs a few percent above raw generate since it
+excludes prefill, so the hand-rolled served/raw pair (26.3 / 24.8) brackets what a served
+`MetalConfig` would do. Weight memory is torch `current_allocated` for Transformers and
+`phys_footprint` with mlock for llama-server; they come from different tools.
 
 ## What I'd upstream, and what's left
 
