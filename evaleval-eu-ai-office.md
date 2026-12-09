@@ -242,7 +242,7 @@ Here is how to explore the collection or share evaluations of your own:
 - **Build on open resources:** Check published records to see what existing evaluations cover and where gaps remain, contribute data for under-tested scenarios or evaluation settings, and analyze open data shared by the wider community to study new research questions.
 - **Share evaluation runs:** Report results in the [Every Eval Ever schema](https://github.com/evaleval/every_eval_ever) and publish them through [Community Evals](https://huggingface.co/blog/eee-community-evals) and [Evaluation Cards](https://eval.cards/). EEE includes converters for common harnesses such as [Inspect AI](https://inspect.aisi.org.uk/) and [lm-evaluation-harness](https://github.com/eleutherai/lm-evaluation-harness), and supports custom evaluation pipelines as well.
 
-If you want a hand with your first submission, reach out through [evalevalai.com](https://evalevalai.com/). Thank you to the European AI Office, Apart Research, Equistamp, CeSIA, Prolific, and Francesco Salvi for openly sharing the evaluation results and run records behind this study so others can audit, reuse, and extend the evidence base.
+If you want a hand with your first submission, reach out through [evalevalai.com](https://evalevalai.com/). Thank you to the European AI Office and the team of evaluators for openly sharing the evaluation results and run records behind this study so others can audit, reuse, and extend the evidence base.
 
 ## Explore more
 
