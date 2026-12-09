@@ -7,9 +7,8 @@ authors:
 
 # Running transformers serve for local code completion on Apple Silicon
 
-*Transformers already ships an int8 quantizer for Apple Silicon (`MetalConfig`). I found
-that out after reimplementing most of it. Here's the benchmark, the parts that are still
-rough, and what I learned about measuring any of it.*
+*I found that out after reimplementing most of it. Here's the benchmark, the parts that are
+still rough, and what I learned about measuring any of it.*
 
 I use a small code model for fill-in-the-middle completion in neovim. It ran behind Ollama
 for a while, then I moved it to a `llama-server` launchd service, which is fast and light
