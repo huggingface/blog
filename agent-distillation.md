@@ -99,8 +99,7 @@ The distillation consists of the following stages:
     ![Training targets for full-CoT, action-only and CoT-proxy SFT, and the student's inference format (Figure 1 of the CoT-Proxy paper)](/blog/assets/agent-distillation/cot-proxy.png)
 
 3. **GRPO (optional)**: to further improve performance, one can apply reinforcement learning inside the same harness, on prompts the student solves only sometimes, with the same rubrics as reward.
-4. **OPD (optional)**: similarly, [on-policy distillation](https://paperswithcode.co/methods/on-policy-distillation) can be applied, where the student generates, and a same-tokenizer teacher scores every token it wrote.
-5. **Evaluation**: teacher and students are scored on the same questions in the same harness; traces are pushed to the hub, after scanning credentials.
+4. **Evaluation**: teacher and students are scored on the same questions in the same harness; traces are pushed to the hub, after scanning credentials.
 
 ## Mix and match
 
@@ -181,43 +180,8 @@ Two vLLM settings made the distilled 4B student 2.8× faster on a single L4 GPU,
 
 A demo Space races teacher and student on the same question in the same harness, streaming each one's tool calls side by side. Which pair it races is a config entry, like everything else.
 
-## What's next: on-policy distillation
-
-Traces teach a student what the teacher did; on-policy distillation teaches it from its own mistakes. The student plays episodes in the pinned harness and a teacher scores every token it wrote. agent-distill's new `opd` stage does this with any teacher that shares the student's tokenizer, served locally next to it.
-
-We ran it twice on the best 4B Hub QA student, each time 8 rounds of 64 episodes with Qwen3.5-27B as the scoring teacher (2 hours on two H200s, about $20 each). In the second run the teacher also sees the `hf-cli` skill when it scores.
-
-| Same-day comparison | Run 1 | Run 2 (teacher sees the skill) | Starting student | Paired test |
-| --- | --- | --- | --- | --- |
-| Open-ended accuracy | 79.9% | 79.9% | 77.5% | p = 0.36 / 0.40 |
-| Factual CLI accuracy | 97.3% | 97.3% | 96.6% | p = 0.55 (run 1) |
-| Tool calls per open-ended question | 4.5 | 3.9 | 6.1 |  |
-| Episodes that read the `hf-cli` skill | 0.1% | 0% | 58% |  |
-| Rejected `hf` commands per factual episode | 1.25 | 0.17 | 0.15 |  |
-
-Neither run moved accuracy significantly, but both made the student more efficient. The first also stopped reading the CLI skill, because the scoring teacher never saw it, and started guessing commands instead. Giving the teacher the skill fixed the guessing and cut tool calls further, with call-limit failures down from 19 to 5 of 408 open-ended episodes. The student still doesn't read the skill: it learned the commands themselves rather than the habit of looking them up, which works for this task but may not carry over to commands outside it. Next we'll add the task's rubric reward on top, as in [VOPD](https://arxiv.org/abs/2611.30325).
-
 ## Try it
 
-Preview any example without launching jobs or spending money; `--dry-run` validates the configs, prints every Hugging Face Job and checks the budget caps:
-
-```bash
-uv sync
-uv run distill run examples/hf-hub-qa-mcp/run-think.toml --dry-run
-uv run distill run examples/hf-hub-qa/run-think.toml --dry-run
-uv run distill run examples/paper-urls/run-smoke.toml --dry-run
-```
-
-To distil your own agent, copy an example, change the task and rubrics, and pick a teacher, student and harness in the run file.
+Try the demo at [https://huggingface.co/spaces/agent-distillation-hf/agent-distill-race](https://huggingface.co/spaces/agent-distillation-hf/agent-distill-race).
 
 Every model, adapter, trace set and evaluation from this post is public in the [Agent distillation collection](https://huggingface.co/collections/agent-distillation-hf/agent-distillation-6b09e6966000e7910fd46633), organised by use case and student family. Every episode opens in the Hub's agent-traces viewer, so each number here can be traced to the conversations behind it.
-
-Typical costs:
-
-| Step | Cost |
-| --- | --- |
-| 600 GLM-5.3 teacher traces | about $21 |
-| Cross-format SFT, Qwen3.5-4B, one H200 | about $8 |
-| Cross-format SFT, LFM3-1.7B, one L4 | about $5.40 |
-| Evaluation, 377 factual questions, 4B student | about $5 |
-| On-policy distillation, 8 rounds of 64 episodes | about $20 |
