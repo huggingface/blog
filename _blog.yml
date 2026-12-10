@@ -6140,6 +6140,13 @@
     - community
     - open-source-collab
 
+- local: color-speech
+  date: December 10, 2026
+  tags:
+    - audio
+    - case-studies
+    - open-source-collab
+
 - local: phonon-15-languages
   date: December 10, 2026
   tags:
