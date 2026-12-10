@@ -21,7 +21,7 @@ authors:
 
 In October earlier this year, [we released Phonon](https://huggingface.co/blog/phonon-tts), a small text-to-speech (TTS) model that runs on your own device. Since then the [Phonon models](https://huggingface.co/collections/gradium/phonon) have passed one million downloads on Hugging Face.
 
-<iframe src="https://eustlb-phonon-on-the-hub.static.hf.space" width="100%" height="450" frameborder="0" scrolling="no"></iframe>
+<iframe src="https://eustlb-phonon-on-the-hub.static.hf.space" width="100%" height="320" frameborder="0" scrolling="no"></iframe>
 
 The feedback from the community has been really positive, and today we're happy to extend Phonon's capabilities with **ten more languages**: **🇸🇦 [Arabic](https://huggingface.co/gradium/phonon-40m-ar), 🇳🇱 [Dutch](https://huggingface.co/gradium/phonon-40m-nl), 🇫🇮 [Finnish](https://huggingface.co/gradium/phonon-40m-fi), 🇮🇳 [Hindi](https://huggingface.co/gradium/phonon-40m-hi), 🇮🇹 [Italian](https://huggingface.co/gradium/phonon-40m-it), 🇯🇵 [Japanese](https://huggingface.co/gradium/phonon-40m-ja), 🇰🇷 [Korean](https://huggingface.co/gradium/phonon-40m-ko), 🇳🇴 [Norwegian](https://huggingface.co/gradium/phonon-40m-no), 🇵🇱 [Polish](https://huggingface.co/gradium/phonon-40m-pl) and 🇸🇪 [Swedish](https://huggingface.co/gradium/phonon-40m-sv)**. Together with English, French, German, Spanish and Portuguese, that makes 15 in total.
 
