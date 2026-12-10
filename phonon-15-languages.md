@@ -31,7 +31,7 @@ In blind tests, native listeners preferred Phonon over the open on-device models
 
 ## More natural and expressive
 
-For naturalness and expressiveness, we compared Phonon with the leading on-device model in each language: [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) for Hindi and Italian, the tiny-voca models for Arabic and Hindi, and [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) for Arabic, Dutch, Finnish, Japanese, Korean, Polish and Swedish. For intelligibility, we compared it with every model on the Open TTS Leaderboard. In blind tests on expressive sentences, native listeners picked Phonon in 78 to 97% of the votes, in all languages we could test. As with the first release, the new models sound more natural and more expressive than the models we compared them with.
+For naturalness and expressiveness, we compared Phonon with the leading on-device model in each language: [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) for Hindi and Italian, the tiny-voca models for Arabic and Hindi, [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) for Arabic, Dutch, Finnish, Japanese, Korean, Polish and Swedish, and OmniVoice for Norwegian. For intelligibility, we compared it with every model on the Open TTS Leaderboard. In blind tests on expressive sentences, native listeners picked Phonon in 78 to 97% of the votes in nine of the ten languages. In Norwegian, against OmniVoice, a model about 15 times its size, Phonon won 61% of the votes. As with the first release, the new models sound more natural and more expressive than the models we compared them with.
 
 Here is each model and how it sounds:
 
