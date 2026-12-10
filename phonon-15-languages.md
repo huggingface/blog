@@ -27,7 +27,7 @@ The feedback from the community has been really positive, and today we're happy 
 
 In blind tests, native listeners preferred Phonon over the open on-device models we compared it with, in every language we could test.
 
-**[TODO: chart, native listener preference per language, same style as the beta page, with 95% intervals]**
+<iframe src="https://gradium-phonon-blog-figures.static.hf.space/prefs.html" width="100%" height="390" frameborder="0" scrolling="no" title="Native listener preference per language"></iframe>
 
 ## More natural and expressive
 
@@ -37,16 +37,16 @@ Here is each model and how it sounds:
 
 | Language | Model | Listen |
 | --- | --- | --- |
-| 🇸🇦 Arabic | [gradium/phonon-40m-ar](https://huggingface.co/gradium/phonon-40m-ar) | حسنًا، دعنا نحل المشكلة معًا. هل ما زال الضوء الصغير على جهاز الراوتر يومض؟ <audio controls preload="none" src="/blog/assets/phonon-15-languages/sample-ar.mp3"></audio> |
-| 🇳🇱 Dutch | [gradium/phonon-40m-nl](https://huggingface.co/gradium/phonon-40m-nl) | Haal even diep adem, ik ben er voor je. Ik keur het zelf goed, dan kun je het vandaag nog ophalen. <audio controls preload="none" src="/blog/assets/phonon-15-languages/sample-nl.mp3"></audio> |
-| 🇫🇮 Finnish | [gradium/phonon-40m-fi](https://huggingface.co/gradium/phonon-40m-fi) | Sain sen työpaikan! Aloitan maanantaina, enkä voi lakata hymyilemästä. <audio controls preload="none" src="/blog/assets/phonon-15-languages/sample-fi.mp3"></audio> |
-| 🇮🇳 Hindi | [gradium/phonon-40m-hi](https://huggingface.co/gradium/phonon-40m-hi) | ठीक है, चलिए साथ मिलकर इसे सुलझाते हैं। क्या राउटर की छोटी लाइट अभी भी ब्लिंक कर रही है? <audio controls preload="none" src="/blog/assets/phonon-15-languages/sample-hi.mp3"></audio> |
-| 🇮🇹 Italian | [gradium/phonon-40m-it](https://huggingface.co/gradium/phonon-40m-it) | Non sarà disponibile fino al 12. So che non è quello che sperava di sentirsi dire. <audio controls preload="none" src="/blog/assets/phonon-15-languages/sample-it.mp3"></audio> |
-| 🇯🇵 Japanese | [gradium/phonon-40m-ja](https://huggingface.co/gradium/phonon-40m-ja) | 採用されました！月曜日から働き始めます。もう笑顔が止まりません。 <audio controls preload="none" src="/blog/assets/phonon-15-languages/sample-ja.mp3"></audio> |
-| 🇰🇷 Korean | [gradium/phonon-40m-ko](https://huggingface.co/gradium/phonon-40m-ko) | 네, 환불은 오늘 아침에 처리됐어요. 사흘 정도 후에 확인하실 수 있을 거예요. <audio controls preload="none" src="/blog/assets/phonon-15-languages/sample-ko.mp3"></audio> |
-| 🇳🇴 Norwegian | [gradium/phonon-40m-no](https://huggingface.co/gradium/phonon-40m-no) | Vi skal ha barn, og vi ville at du skulle være den første som fikk vite det! <audio controls preload="none" src="/blog/assets/phonon-15-languages/sample-no.mp3"></audio> |
-| 🇵🇱 Polish | [gradium/phonon-40m-pl](https://huggingface.co/gradium/phonon-40m-pl) | Szczerze mówiąc, chyba powinniśmy po prostu zamówić pizzę i dać sobie na dziś spokój. <audio controls preload="none" src="/blog/assets/phonon-15-languages/sample-pl.mp3"></audio> |
-| 🇸🇪 Swedish | [gradium/phonon-40m-sv](https://huggingface.co/gradium/phonon-40m-sv) | Andas lugnt, jag finns här. Jag godkänner det själv så att du kan hämta det i dag. <audio controls preload="none" src="/blog/assets/phonon-15-languages/sample-sv.mp3"></audio> |
+| 🇸🇦 Arabic | [gradium/phonon-40m-ar](https://huggingface.co/gradium/phonon-40m-ar) | حسنًا، دعنا نحل المشكلة معًا. هل ما زال الضوء الصغير على جهاز الراوتر يومض؟ <audio controls preload="none" src="https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-15-languages/sample-ar.mp3"></audio> |
+| 🇳🇱 Dutch | [gradium/phonon-40m-nl](https://huggingface.co/gradium/phonon-40m-nl) | Haal even diep adem, ik ben er voor je. Ik keur het zelf goed, dan kun je het vandaag nog ophalen. <audio controls preload="none" src="https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-15-languages/sample-nl.mp3"></audio> |
+| 🇫🇮 Finnish | [gradium/phonon-40m-fi](https://huggingface.co/gradium/phonon-40m-fi) | Sain sen työpaikan! Aloitan maanantaina, enkä voi lakata hymyilemästä. <audio controls preload="none" src="https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-15-languages/sample-fi.mp3"></audio> |
+| 🇮🇳 Hindi | [gradium/phonon-40m-hi](https://huggingface.co/gradium/phonon-40m-hi) | ठीक है, चलिए साथ मिलकर इसे सुलझाते हैं। क्या राउटर की छोटी लाइट अभी भी ब्लिंक कर रही है? <audio controls preload="none" src="https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-15-languages/sample-hi.mp3"></audio> |
+| 🇮🇹 Italian | [gradium/phonon-40m-it](https://huggingface.co/gradium/phonon-40m-it) | Non sarà disponibile fino al 12. So che non è quello che sperava di sentirsi dire. <audio controls preload="none" src="https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-15-languages/sample-it.mp3"></audio> |
+| 🇯🇵 Japanese | [gradium/phonon-40m-ja](https://huggingface.co/gradium/phonon-40m-ja) | 採用されました！月曜日から働き始めます。もう笑顔が止まりません。 <audio controls preload="none" src="https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-15-languages/sample-ja.mp3"></audio> |
+| 🇰🇷 Korean | [gradium/phonon-40m-ko](https://huggingface.co/gradium/phonon-40m-ko) | 네, 환불은 오늘 아침에 처리됐어요. 사흘 정도 후에 확인하실 수 있을 거예요. <audio controls preload="none" src="https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-15-languages/sample-ko.mp3"></audio> |
+| 🇳🇴 Norwegian | [gradium/phonon-40m-no](https://huggingface.co/gradium/phonon-40m-no) | Vi skal ha barn, og vi ville at du skulle være den første som fikk vite det! <audio controls preload="none" src="https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-15-languages/sample-no.mp3"></audio> |
+| 🇵🇱 Polish | [gradium/phonon-40m-pl](https://huggingface.co/gradium/phonon-40m-pl) | Szczerze mówiąc, chyba powinniśmy po prostu zamówić pizzę i dać sobie na dziś spokój. <audio controls preload="none" src="https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-15-languages/sample-pl.mp3"></audio> |
+| 🇸🇪 Swedish | [gradium/phonon-40m-sv](https://huggingface.co/gradium/phonon-40m-sv) | Andas lugnt, jag finns här. Jag godkänner det själv så att du kan hämta det i dag. <audio controls preload="none" src="https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-15-languages/sample-sv.mp3"></audio> |
 
 ## Accuracy on the Open TTS Leaderboard
 
@@ -54,7 +54,7 @@ The [Open TTS Leaderboard](https://huggingface.co/spaces/hf-audio/open_tts_leade
 
 Phonon scores first in both fixed voice and voice cloning in nine out of the ten languages. Overall, the next best model is usually 10-100x larger (OmniVoice 0.6B, Ming-3.0 0.5B, IndexTTS-2.5 0.8B, Qwen3-TTS 1.7B, VoxCPM2 2B, higgs-tts-3 4B). The one ranking where Phonon scores second is Italian with a fixed voice, where Reverb-TTS, about 7 times its size, leads by a very small margin.
 
-![Phonon's rank on the Open TTS Leaderboard per language, with a fixed voice and with voice cloning: first in every language and both modes, except Italian with a fixed voice, where it is second.](/blog/assets/phonon-15-languages/leaderboard-ranks.png)
+<iframe src="https://gradium-phonon-blog-figures.static.hf.space/ranks.html" width="100%" height="560" frameborder="0" scrolling="no" title="Phonon's rank on the Open TTS Leaderboard per language"></iframe>
 
 ## Small enough to run anywhere
 
