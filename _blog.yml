@@ -6146,3 +6146,11 @@
     - audio
     - case-studies
     - open-source-collab
+
+- local: phonon-15-languages
+  date: December 10, 2026
+  tags:
+    - audio
+    - speech
+    - leaderboard
+    - multilingual
