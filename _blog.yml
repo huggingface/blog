@@ -6130,3 +6130,13 @@
     - evaluation
     - benchmark
     - open-source
+
+- local: agent-distillation
+  date: December 10, 2026
+  tags:
+    - agents
+    - distillation
+    - rl
+    - trl
+    - jobs
+    - open-source
