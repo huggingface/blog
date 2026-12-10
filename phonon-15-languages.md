@@ -23,7 +23,9 @@ In October earlier this year, [we released Phonon](https://huggingface.co/blog/p
 
 <iframe src="https://eustlb-phonon-on-the-hub.static.hf.space" width="100%" height="450" frameborder="0" scrolling="no"></iframe>
 
-The feedback from the community has been really positive, and today we're happy to extend Phonon's capabilities with **ten more languages**: **🇸🇦 [Arabic](https://huggingface.co/gradium/phonon-40m-ar), 🇳🇱 [Dutch](https://huggingface.co/gradium/phonon-40m-nl), 🇫🇮 [Finnish](https://huggingface.co/gradium/phonon-40m-fi), 🇮🇳 [Hindi](https://huggingface.co/gradium/phonon-40m-hi), 🇮🇹 [Italian](https://huggingface.co/gradium/phonon-40m-it), 🇯🇵 [Japanese](https://huggingface.co/gradium/phonon-40m-ja), 🇰🇷 [Korean](https://huggingface.co/gradium/phonon-40m-ko), 🇳🇴 [Norwegian](https://huggingface.co/gradium/phonon-40m-no), 🇵🇱 [Polish](https://huggingface.co/gradium/phonon-40m-pl) and 🇸🇪 [Swedish](https://huggingface.co/gradium/phonon-40m-sv)**. Together with English, French, German, Spanish and Portuguese, that makes 15 in total. In blind tests, native listeners preferred Phonon over the open on-device models we compared it with, in every language we could test.
+The feedback from the community has been really positive, and today we're happy to extend Phonon's capabilities with **ten more languages**: **🇸🇦 [Arabic](https://huggingface.co/gradium/phonon-40m-ar), 🇳🇱 [Dutch](https://huggingface.co/gradium/phonon-40m-nl), 🇫🇮 [Finnish](https://huggingface.co/gradium/phonon-40m-fi), 🇮🇳 [Hindi](https://huggingface.co/gradium/phonon-40m-hi), 🇮🇹 [Italian](https://huggingface.co/gradium/phonon-40m-it), 🇯🇵 [Japanese](https://huggingface.co/gradium/phonon-40m-ja), 🇰🇷 [Korean](https://huggingface.co/gradium/phonon-40m-ko), 🇳🇴 [Norwegian](https://huggingface.co/gradium/phonon-40m-no), 🇵🇱 [Polish](https://huggingface.co/gradium/phonon-40m-pl) and 🇸🇪 [Swedish](https://huggingface.co/gradium/phonon-40m-sv)**. Together with English, French, German, Spanish and Portuguese, that makes 15 in total.
+
+In blind tests, native listeners preferred Phonon over the open on-device models we compared it with, in every language we could test.
 
 **[TODO: chart, native listener preference per language, same style as the beta page, with 95% intervals]**
 
@@ -62,7 +64,7 @@ All ten models are released under the CC BY-NC 4.0 licence, like Phonon 40M: fre
 
 ## Phonon in 🤗 Transformers
 
-Of course, the new checkpoints work in Transformers on day one. Point `model_id` at the model for your language and give it text in that language:
+Of course, the new checkpoints work in Transformers from day one. Point `model_id` at the model for your language and give it text in that language:
 
 ```bash
 pip install -U "transformers>=5.21"
@@ -129,3 +131,5 @@ tts.save("annyeong.wav", "안녕하세요, 저는 포논이에요. 이제 한국
 ```
 
 `ptts` also has packages for web apps (`phonon-tts` on npm), iPhone and Mac apps (Swift), Android, Rust and C, a Docker image with an OpenAI-compatible API, and a Home Assistant app that gives its voice assistant a local voice. The [README](https://github.com/gradium-ai/xn-ptts) has a quickstart for each.
+
+It's been amazing to see the reaction and community projects with the first set of Phonon models, and we're excited to see what you build next 🚀
