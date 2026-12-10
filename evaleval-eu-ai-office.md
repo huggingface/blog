@@ -12,8 +12,6 @@ authors:
 - user: jerome-apart
   guest: true
   org: apart
-- user: cmougan
-  guest: true
 ---
 
 # Open, Standardized Reporting for the EU AI Office’s Harmful Manipulation Evaluations
@@ -251,11 +249,13 @@ If you want a hand with your first submission, reach out through [evalevalai.com
 - **European Commission Report:** [*Evaluating AI Models for Harmful Manipulation*](https://digital-strategy.ec.europa.eu/en/library/report-evaluates-manipulation-risks-ai-models)
 - **Evaluation Run Logs (Inspect Format):** [huggingface.co/datasets/apart/harmful-manipulation-report](https://huggingface.co/datasets/apart/harmful-manipulation-report)
 
+<p><small><em>Disclaimer: This article is an independent contribution based on publicly available information and research results. It does not constitute an official communication of the European Commission or represent its official position.</em></small></p>
+
 ## Citation
 
 ```bibtex
 @misc{evaleval2026euaio,
-  author       = {Ghosh, Avijit and Chim, Jenny and Solaiman, Irene and Wynne, Jerome and Mougan, Carlos},
+  author       = {Ghosh, Avijit and Chim, Jenny and Solaiman, Irene and Wynne, Jerome},
   title        = {Open, Standardized Reporting for the {EU AI Office}'s Harmful Manipulation Evaluations},
   year         = {2026},
   month        = dec,
