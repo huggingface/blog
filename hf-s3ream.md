@@ -8,14 +8,26 @@ authors:
 
 # Copy hundreds of terabytes from S3 into Hugging Face Buckets
 
-hf-s3ream copies data from an AWS S3 bucket into a [Hugging Face Storage Bucket](https://huggingface.co/docs/hub/storage-buckets), and you can start it from a terminal or from a web page. The copy itself runs on [HF Jobs](https://huggingface.co/docs/hub/jobs), programs that run on Hugging Face machines and are billed by the minute. Many Jobs share the work, so no data goes through your laptop or through a server that you have to manage.
+Today we introduce hf-s3ream, a tool that copies data from an AWS S3 bucket into a [Hugging Face Storage Bucket](https://huggingface.co/docs/hub/storage-buckets). You can start it from a terminal or from a web page. The copy itself runs on [HF Jobs](https://huggingface.co/docs/hub/jobs), billed by the minute. Many Jobs share the work, so the data moves fast from cloud to cloud, and none of it goes through your laptop or your network.
 
-hf-s3ream is made for large datasets: many terabytes, and hundreds of thousands of files. It is open source, and it is the tool we suggest to partners who bring large datasets from S3.
+hf-s3ream is built for large datasets: many terabytes, and hundreds of thousands of files. It is open source, and it is the tool we suggest to partners who bring large datasets from S3.
 
-**In short**
+To use it from a terminal, install it as an extension of the `hf` CLI, and start a copy:
 
-- **From a terminal**: `hf extensions install glutamatt/hf-s3ream`, then `hf s3ream s3://my-bucket/my/prefix/ hf://buckets/my-org/my-bucket`. If you close your terminal, the copy keeps going, and you can check on it later from anywhere.
-- **From your browser**: open the [hf-s3ream Space](https://huggingface.co/spaces/glutamatt/hf-s3ream) on Hugging Face. There is nothing to install. A live graph shows the copy's progress and its cost.
+```bash
+# if you don't have the hf CLI yet (version 2.4 or later):
+curl -LsSf https://hf.co/cli/install.sh | bash
+
+# add the hf-s3ream extension
+hf extensions install glutamatt/hf-s3ream
+
+# start the copy
+hf s3ream s3://my-bucket/my/prefix/ hf://buckets/my-org/my-bucket
+```
+
+If you close your terminal, the copy keeps going, and you can check on it later from anywhere.
+
+You can also start it from your browser: open the [hf-s3ream Space](https://huggingface.co/spaces/glutamatt/hf-s3ream) on Hugging Face. There is nothing to install. A live graph shows the copy's progress and its cost.
 
 Before starting, both show you a plan with the estimated time and cost. Then many copier Jobs run in parallel and the tool checks the destination once they're done. In one real run on public data, it copied 30.2 TiB across 756,592 files in 17 minutes, for $21 worth of Jobs.
 
