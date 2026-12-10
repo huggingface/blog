@@ -25,11 +25,11 @@ hf extensions install glutamatt/hf-s3ream
 hf s3ream s3://my-bucket/my/prefix/ hf://buckets/my-org/my-bucket
 ```
 
-If you close your terminal, the copy keeps going. You can follow it again later with `hf s3ream attach`, from any terminal, or on your [Jobs page](https://huggingface.co/jobs) on Hugging Face.
-
 You can also start it from your browser: the [hf-s3ream Space](https://huggingface.co/spaces/glutamatt/hf-s3ream) is the web interface of the tool, on Hugging Face. There is nothing to install. A live graph shows the copy's progress and its cost.
 
-Before starting, both show you a plan with the estimated time and cost. Then many copy jobs run in parallel, and the tool checks the destination once they're done. These jobs write with [Xet](https://huggingface.co/blog/from-files-to-chunks), the upload protocol of the Hub, which uploads only the chunks that the storage does not have yet. So when a part of the copy fails and starts again, or when you run the copy again, the data already stored is not uploaded again. In one test run on public data, hf-s3ream copied 30.2 TiB across 756,592 files in 17 minutes, for $21 worth of Jobs.
+If you close the terminal or the browser tab, the copy keeps going. To follow it again later, run `hf s3ream attach` from any terminal, or open the Space again with the same address, which names the copy.
+
+Before starting, both show you a plan with the estimated time and cost. Then many copy jobs run in parallel, and the tool checks the destination once they're done. These jobs write with [Xet](https://huggingface.co/docs/hub/xet/index), the storage system of the Hub, which uploads only the chunks that the storage does not have yet. So when a part of the copy fails and starts again, or when you run the copy again, the data already stored is not uploaded again. In one test run on public data, hf-s3ream copied 30.2 TiB across 756,592 files in 17 minutes, for $21 worth of Jobs.
 
 ## When to use hf-s3ream
 
@@ -43,7 +43,7 @@ With a mount or with rclone, the data goes through a machine that you run. That 
 
 For a very large S3 folder, hf-s3ream removes the machine. Each copier is a job with its own path from S3 to the bucket, so more copiers copy more data at the same time. This works until another limit stops it: one very large file, a very large number of small files, or the storage itself.
 
-Like `hf sync`, hf-s3ream writes with Xet, the upload protocol of the Hub. Xet cuts files into chunks, and [sends only the chunks that the storage does not have yet](https://huggingface.co/blog/from-files-to-chunks). If you run the copy a second time with `--skip-existing`, it skips the files that are already in the bucket with the same size.
+Like `hf sync`, hf-s3ream writes with Xet, the storage system of the Hub. Xet cuts files into chunks, and [sends only the chunks that the storage does not have yet](https://huggingface.co/docs/hub/xet/deduplication). If you run the copy a second time with `--skip-existing`, it skips the files that are already in the bucket with the same size.
 
 **If `hf sync` or rclone already works for you, keep it.** They are simpler, and hf-s3ream is for the cases where the machine in the middle is the problem.
 
