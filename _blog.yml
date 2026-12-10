@@ -6122,6 +6122,24 @@
     - security
     - announcement
 
+- local: recall-eval
+  date: December 9, 2026
+  tags:
+    - agents
+    - datasets
+    - evaluation
+    - benchmark
+    - open-source
+
+- local: evaleval-eu-ai-office
+  date: December 10, 2026
+  tags:
+    - evaluation
+    - research
+    - ethics
+    - community
+    - open-source-collab
+
 - local: color-speech
   date: December 10, 2026
   tags:
