@@ -58,7 +58,7 @@ Phonon scores first in both fixed voice and voice cloning in nine out of the ten
 
 ## Small enough to run anywhere
 
-Each language has its own model of about 40M parameters, so like the first release it runs on a phone, a laptop or in a browser tab on CPU. On a single core of a MacBook Pro (Apple M5 Pro), it generates speech about 35 times faster than real time, and the first audio comes out after about 5 ms. Every model ships with a built-in voice for its language and more voices in [gradium/phonon-voices](https://huggingface.co/gradium/phonon-voices). Like the first release, the models can also clone a voice from a short recording, or use a voice you [design in Gradium Studio](https://studio.gradium.ai).
+Each language has its own model of about 40M parameters, so like the first release it runs on a phone, a laptop or in a browser tab on CPU. You can build a voice that works offline and keeps what it says private, in your users' language: a reading app on a phone, a smart-home assistant, a car that keeps talking in a tunnel, or any device that has to speak without a network. On a single core of a MacBook Pro (Apple M5 Pro), it generates speech about 35 times faster than real time, and the first audio comes out after about 5 ms. Every model ships with a built-in voice for its language and more voices in [gradium/phonon-voices](https://huggingface.co/gradium/phonon-voices). Like the first release, the models can also clone a voice from a short recording, or use a voice you [design in Gradium Studio](https://studio.gradium.ai).
 
 All ten models are released under the CC BY-NC 4.0 licence, like Phonon 40M: free for research and non-commercial use.
 
