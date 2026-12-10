@@ -7,16 +7,16 @@ authors:
 
 # Agent Distillation: let students learn from frontier teachers in the same harness
 
-Frontier models like GLM-5.3 and Kimi K3.1 Pro are great at using tools, but expensive to run. We've created a small library called [agent-distill](https://github.com/NielsRogge/agent-distill) which allows you distill these powerful models into small, open students that are trained against the same agent harness, like [Pi](https://pi.dev/) or [OpenCode](https://opencode.ai/). The idea is as follows:
+Frontier open models like GLM-5.3 and Kimi K3.1 Pro are great at using tools, but expensive to run. We've created a small library called [agent-distill](https://github.com/NielsRogge/agent-distill) which allows you distill these powerful models into small, open students that are trained against the same agent harness, like [Pi](https://pi.dev/) or [OpenCode](https://opencode.ai/). The idea is as follows:
 
 1. Collect traces from a frontier model with a given harness, e.g. GLM-5.3, served via [Inference Providers](https://huggingface.co/docs/inference-providers/en/index) and OpenCode
 2. Supervised Fine-Tuning (SFT). The student is fine-tuned on those traces using [LoRA](https://huggingface.co/docs/peft/en/package_reference/lora).
-3. GRPO. The student keeps training in the harness using reinforcement learning. This is done with TRL’s `HarnessAsyncGRPOTrainer` and [OpenEnv](https://github.com/openenv/OpenEnv), rewarded by a verifier.
+3. GRPO. Optionally, the student keeps training in the harness using reinforcement learning. This is done with TRL’s `HarnessAsyncGRPOTrainer` and [OpenEnv](https://github.com/openenv/OpenEnv), rewarded by a verifier.
 4. Evaluation. Base student, SFT, GRPO and teacher are compared in the same harness on a held-out test set.
 
 All training and evaluation is done on [Hugging Face Jobs](https://huggingface.co/docs/hub/jobs-overview), which offers serverless GPUs.
 
-We've tried it on 2 use cases: extracting URLs from arXiv papers, and answering general questions about Hugging Face (using the CLI and MCP Server). Below, you can find some of our major results.
+We've tried it on 2 use cases relevant at Hugging Face: extracting URLs from arXiv papers, and answering general questions about the hub (using the CLI and MCP Server). Below, you can find some of our major results.
 
 | Use case | Teacher | Student | Harness | Training | Accuracy before → after | Tool calls before → after | Teacher accuracy |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -24,7 +24,9 @@ We've tried it on 2 use cases: extracting URLs from arXiv papers, and answering 
 | URL extraction from arXiv papers | GLM-5.3 | LFM3-1.7B ([CoT-Proxy](https://paperswithcode.co/paper/2611.33148) recipe) | OpenCode 1.2.4 | SFT + GRPO | 49.1% → **72.5%** | 8.5 → **5.3** | 74.7% |
 | Open-ended Hugging Face Hub questions | GLM-5.3 + Qwen3.5-27B | Qwen3.5-4B ([CoT-Proxy](https://paperswithcode.co/paper/2611.33148) recipe) | Pi 1.6.0 | SFT | 62.7% → **78.7%** | 7.3 → **5.9** | *88.2%* |
 
-The library grew out of the URL extraction use case, which made use realize that the distillation recipe can be generalized and applied to a wide variety of use cases and for different teacher/student/harness combinations.
+Importantly, you can see that the students are able to get a large increase in accuracy, while also drastically reducing the number of tool calls.
+
+The distillation recipe can be generalized and applied to a wide variety of use cases and for different teacher/student/harness combinations.
 
 ## How it works
 
