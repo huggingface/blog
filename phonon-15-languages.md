@@ -52,20 +52,7 @@ The [Open TTS Leaderboard](https://huggingface.co/spaces/hf-audio/open_tts_leade
 
 Phonon scores first in both fixed voice and voice cloning in nine out of the ten languages. Overall, the next best model is usually 10-100x larger (OmniVoice 0.6B, Ming-3.0 0.5B, IndexTTS-2.5 0.8B, Qwen3-TTS 1.7B, VoxCPM2 2B, higgs-tts-3 4B). The one ranking where Phonon scores second is Italian with a fixed voice, where Reverb-TTS, about 7 times its size, leads by a very small margin.
 
-**[TODO: a visual instead of the table below]**
-
-| Language | Fixed voice | Voice cloning |
-| --- | --- | --- |
-| 🇸🇦 Arabic | 1st | 1st |
-| 🇳🇱 Dutch | 1st | 1st |
-| 🇫🇮 Finnish | 1st | 1st |
-| 🇮🇳 Hindi | 1st | 1st |
-| 🇮🇹 Italian | 2nd | 1st |
-| 🇯🇵 Japanese | 1st | 1st |
-| 🇰🇷 Korean | 1st | 1st |
-| 🇳🇴 Norwegian | 1st | 1st |
-| 🇵🇱 Polish | 1st | 1st |
-| 🇸🇪 Swedish | 1st | 1st |
+![Phonon's rank on the Open TTS Leaderboard per language, with a fixed voice and with voice cloning: first in every language and both modes, except Italian with a fixed voice, where it is second.](/blog/assets/phonon-15-languages/leaderboard-ranks.png)
 
 ## Small enough to run anywhere
 
