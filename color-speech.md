@@ -18,7 +18,12 @@ We're creating Color to be an AI guardian for you. She's got a personality, a vo
 
 <p align="center"><a href="https://colorapp.com/launch">Meet Color</a></p>
 
-<iframe width="100%" style="aspect-ratio: 16 / 9;" src="https://www.youtube.com/embed/it-xo1fjB7I" title="Introducing Color: Your AI Guardian Angel" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=it-xo1fjB7I">
+    <img src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/color-speech/launch-video.jpg" alt="" width="1280" height="720" />
+    Watch Color’s launch video on YouTube
+  </a>
+</p>
 
 ---
 
