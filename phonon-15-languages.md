@@ -17,7 +17,7 @@ authors:
 
 # Phonon TTS now speaks 15 languages
 
-**[TODO: hero video]**
+<video src="https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-15-languages/hero.mp4" controls autoplay muted loop playsinline width="100%"></video>
 
 In October earlier this year, [we released Phonon](https://huggingface.co/blog/phonon-tts), a small text-to-speech (TTS) model that runs on your own device. Since then the [Phonon models](https://huggingface.co/collections/gradium/phonon) have passed one million downloads on Hugging Face.
 
