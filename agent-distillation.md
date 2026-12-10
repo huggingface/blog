@@ -20,7 +20,7 @@ We've tried it on 2 use cases relevant at Hugging Face: extracting URLs from arX
 
 | Use case | Teacher | Student | Harness | Training | Accuracy before → after | Tool calls before → after | Teacher accuracy |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| URL extraction from arXiv papers | GLM-5.2 | Qwen3.5-4B | OpenCode 1.2.4 | SFT + GRPO | 68.4% → **78.1%** | 12.2 → **4.4** | 81.8% |
+| URL extraction from arXiv papers | GLM-5.2 | Qwen3.5-4B (standard SFT) | OpenCode 1.2.4 | SFT + GRPO | 68.4% → **78.1%** | 12.2 → **4.4** | 81.8% |
 | URL extraction from arXiv papers | GLM-5.3 | LFM3-1.7B ([CoT-Proxy](https://paperswithcode.co/paper/2611.33148) recipe) | OpenCode 1.2.4 | SFT + GRPO | 49.1% → **72.5%** | 8.5 → **5.3** | 74.7% |
 | Open-ended Hugging Face Hub questions | GLM-5.3 + Qwen3.5-27B | Qwen3.5-4B ([CoT-Proxy](https://paperswithcode.co/paper/2611.33148) recipe) | Pi 1.6.0 | SFT | 62.7% → **78.7%** | 7.3 → **5.9** | *88.2%* |
 
@@ -73,21 +73,7 @@ def grounded(answer, tool_events):
 RUBRICS = RubricSet([answered, read_only, used_hub, fact_correct, grounded, hf_calls])
 ```
 
-Here `answered`, `read_only` and `used_hub` are gates: an answer from memory fails even if it is right, because the agent never called the Hub. `hf_calls` is only recorded. Open-ended tasks add a judge rubric, which asks Gemini to score the answer's quality from 0 to 10.
-
-A **run** pairs it with a teacher, a student and a pinned harness:
-
-```toml
-task = "."
-teacher = "glm-5.3"
-student = "qwen3.5-4b-think"
-harness = "pi@1.6.0"
-stages = ["traces", "replay", "sft", "eval", "publish"]
-
-[budget]
-traces_usd = 50
-gpu_usd = 60
-```
+Open-ended tasks add a judge rubric, which asks Gemini to score the answer's quality from 0 to 10.
 
 ## Training recipe
 
@@ -103,7 +89,7 @@ The distillation consists of the following stages:
 
 ## Mix and match
 
-The nice thing is that you can easily mix and match different teachers with different students and harnesses. You just need to edit one line in the run file as explained above. For now, we mostly played around with teachers such as [GLM-5.3](https://huggingface.co/zai-org/GLM-5.3), [Kimi-K3.1-Pro](https://huggingface.co/moonshotai/Kimi-K3.1-Pro) and [Inkling-2-Small](https://huggingface.co/thinkingmachines/Inkling-2-Small). As for students, [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B) and [LFM3-1.7B](https://huggingface.co/LiquidAI/LFM3-1.7B) are popular choices. As for harnesses, we used Pi and OpenCode for now (the latter with both version 1 and 2). The rubrics can involve closed-source models like Gemini 4.
+The nice thing is that you can easily mix and match different teachers with different students and harnesses. You only change the teacher, student or harness in the run's config file. For now, we mostly played around with teachers such as [GLM-5.3](https://huggingface.co/zai-org/GLM-5.3), [Kimi-K3.1-Pro](https://huggingface.co/moonshotai/Kimi-K3.1-Pro) and [Inkling-2-Small](https://huggingface.co/thinkingmachines/Inkling-2-Small). As for students, [Qwen3.5-4B](https://huggingface.co/Qwen/Qwen3.5-4B) and [LFM3-1.7B](https://huggingface.co/LiquidAI/LFM3-1.7B) are popular choices. As for harnesses, we used Pi and OpenCode for now (the latter with both version 1 and 2). The rubrics can involve closed-source models like Gemini 4.
 
 | Profile type | Built in today |
 | --- | --- |
@@ -133,9 +119,9 @@ Results on the 175 hard papers:
 | **Qwen3.5-4B thinking, GRPO only (no SFT)** | none | 81.4% → **85.9%** | 9.4 → **5.6** |
 | LFM3-1.7B thinking (CoT-Proxy recipe), SFT + GRPO | GLM-5.3 (74.7%, 10.8 calls) | 49.1% → **72.5%** | 8.5 → 5.3 |
 
-- **GRPO helps a lot.** SFT takes the 4B from 68.4% to 73.2% and GRPO adds 4.9 points, with 4.4 tool calls instead of 12.2, fewer than its teacher. Inkling-2-Mini gained nothing from SFT alone, but GRPO added 14.2 points (p = 2e-6) and took it past its teacher.
-- **A well-performing base may not need SFT.** Served with vLLM's reasoning parser, the untrained thinking 4B already scores 81.4%, and SFT on GLM-5.3 traces pulled it down to 63.6%. GRPO alone, with a training-only reward for fewer tool calls, gives the best student: 85.9% with 5.6 tool calls instead of 9.4. The cut in tool calls is significant (p = 5e-5); the accuracy gain over the base is not (p = 0.13).
-- **Small students gain the most.** LFM3-1.7B goes from 49.1% to 72.5% (p = 5e-5), mostly from SFT, with 5.3 tool calls instead of 8.5.
+- **GRPO helps a lot.** SFT takes the 4B from 68.4% to 73.2% and GRPO adds 4.9 points, with 4.4 tool calls instead of 12.2, fewer than its teacher. Inkling-2-Mini gained nothing from SFT alone, but GRPO added 14.2 points and took it past its teacher.
+- **A well-performing base may not need SFT.** Served with vLLM's reasoning parser, the untrained thinking 4B already scores 81.4%, and SFT on GLM-5.3 traces pulled it down to 63.6%. GRPO alone, with a training-only reward for fewer tool calls, gives the best student: 85.9% with 5.6 tool calls instead of 9.4. The cut in tool calls is significant; the accuracy gain over the base is not.
+- **Small students gain the most.** LFM3-1.7B goes from 49.1% to 72.5%, mostly from SFT, with 5.3 tool calls instead of 8.5.
 
 ## Use case 2: a small model that answers open-ended questions about the Hugging Face Hub
 
@@ -143,7 +129,7 @@ Secondly, we taught Qwen3.5-4B to answer open-ended questions about the Hub, suc
 
 - **Benchmark:** 204 [held-out open-ended questions](https://huggingface.co/datasets/agent-distillation-hf/hf-hub-questions), each answered twice, graded by a Gemini 4 Hydrogen judge plus live checks against the Hub that every model the answer names exists and fits the question.
 - **Training data:** [GLM-5.3 traces](https://huggingface.co/datasets/agent-distillation-hf/qwen35-4b-hf-hub-qa-v2-glm-53-pi-160-traces) on factual Hub questions, plus [open-ended traces](https://huggingface.co/datasets/agent-distillation-hf/qwen35-27b-hf-hub-qa-open-ended-grounded-pi-160-traces)  from Qwen3.5-27B, a larger model of the student's own family, grounded in what it actually looked up. The latter, which shares the same tokenizer as the student, was inspired by TRL's [DistillationTrainer](https://huggingface.co/docs/trl/en/distillation_trainer) (which we didn't use as we wanted to keep running in Pi).
-- **Training:** supervised fine-tuning (SFT). On-policy distillation on top of the SFT student cut tool calls from 6.1 to 3.9 at 79.9%, not a significant gain (see "What's next"); GRPO kept it at 78.7%.
+- **Training:** supervised fine-tuning (SFT). On-policy distillation on top of the SFT student cut tool calls from 6.1 to 3.9 at 79.9%, not a significant gain; GRPO kept it at 78.7%.
 
 | Student (Pi 1.6.0) | Teacher | Accuracy before → after | Tool calls per question before → after |
 | --- | --- | --- | --- |
@@ -153,17 +139,17 @@ Secondly, we taught Qwen3.5-4B to answer open-ended questions about the Hub, suc
 
 - **Which teacher matters.** Training only on factual traces leaves the student at 54.9%: those questions are easy for small models even before training, and the traces don't teach how to search and compare. Adding grounded open-ended traces from a same-family teacher lifts it to 78.7%.
 - **CLI and skill, not MCP.** Untrained, the 4B scores the same through the Hugging Face MCP server as through the CLI (63.2% vs 62.7%), but the same recipe through MCP did not help (59.6%): the student padded its answers with model and dataset ids it never looked up.
-- **GRPO didn’t help.** GRPO on top of the 78.7% student kept it at 78.7% (p = 1.0) and 364/377 factual, but cut factual tool calls 3.3 → 2.7. On the untrained base it did help: factual 82.8% → 93.0% after 16 steps (p = 2e-4), just not past SFT.
+- **GRPO didn’t help.** GRPO on top of the 78.7% student kept it at 78.7% and 364/377 factual, but cut factual tool calls 3.3 → 2.7. On the untrained base it did help: factual 82.8% → 93.0% after 16 steps, just not past SFT.
 
 ## What we learned
 
-**1. Train on the teacher's actions, not its thoughts.** With the CoT-Proxy recipe (an empty, unsupervised think block, the prose around tool calls stripped, and KL replay on out-of-domain generations), Qwen3.5-4B with thinking on reaches 98.1% on the MCP task, against 81.4% for action-only SFT (66 fixed, 3 broken, p = 2e-16). It ties SFT + GRPO (96.0%) for about $13 instead of $75, with no difficulty probe or RL. Supervising the teacher's thought instead drops to 88.3% (5 fixed, 42 broken against the recipe, p = 2.5e-8): the student copies the teacher's long deliberation and runs out of time, while the recipe keeps the base model's own way of thinking.
+**1. Train on the teacher's actions, not its thoughts.** With the CoT-Proxy recipe (an empty, unsupervised think block, the prose around tool calls stripped, and KL replay on out-of-domain generations), Qwen3.5-4B with thinking on reaches 98.1% on the MCP task, against 81.4% for action-only SFT. It ties SFT + GRPO (96.0%) for about $13 instead of $75, with no difficulty probe or RL. Supervising the teacher's thought instead drops to 88.3%: the student copies the teacher's long deliberation and runs out of time, while the recipe keeps the base model's own way of thinking.
 
-**2. CoT-proxy summaries don't help on short episodes.** Adding the paper's two-sentence turn summaries scored 96.8% against 98.1% (5 fixed, 10 broken, p = 0.30). On episodes of 2–4 tool calls there is little to summarize; we expect them to matter only on long-horizon tasks.
+**2. CoT-proxy summaries don't help on short episodes.** Adding the paper's two-sentence turn summaries scored 96.8% against 98.1%. On episodes of 2–4 tool calls there is little to summarize; we expect them to matter only on long-horizon tasks.
 
-**3. The recipe can't fix the wrong traces or beat a strong base.** On URL extraction, the thinking base model alone scored 81.4%; CoT-Proxy SFT on GLM-5.3 traces dropped it to 63.6% (p = 5e-5), because the student learned the teacher's long searches (49 timeouts out of 175). On Hub QA, training only on factual traces gave 0.549 on open-ended questions, against 0.787 with grounded open-ended traces. The recipe transfers the teacher's behaviour faithfully, so check that it is the behaviour you want.
+**3. The recipe can't fix the wrong traces or beat a strong base.** On URL extraction, the thinking base model alone scored 81.4%; CoT-Proxy SFT on GLM-5.3 traces dropped it to 63.6%, because the student learned the teacher's long searches (49 timeouts out of 175). On Hub QA, training only on factual traces gave 0.549 on open-ended questions, against 0.787 with grounded open-ended traces. The recipe transfers the teacher's behaviour faithfully, so check that it is the behaviour you want.
 
-**4. Small students gain on narrow tasks but can lose breadth.** LFM3-1.7B with the recipe reached 97.1% on factual CLI questions and 95.0% on MCP, and went from 49.1% to 68.0% on URL extraction (72.5% with GRPO), for about $5.5 of SFT on an L4. But on open-ended Hub questions it fell to 0.159 from the base model's 0.382 (p < 0.001): train a small student on the full mix of tasks you will ask it.
+**4. Small students gain on narrow tasks but can lose breadth.** LFM3-1.7B with the recipe reached 97.1% on factual CLI questions and 95.0% on MCP, and went from 49.1% to 68.0% on URL extraction (72.5% with GRPO), for about $5.5 of SFT on an L4. But on open-ended Hub questions it fell to 0.159 from the base model's 0.382: train a small student on the full mix of tasks you will ask it.
 
 ## Serving the student fast
 
@@ -182,6 +168,6 @@ A demo Space races teacher and student on the same question in the same harness,
 
 ## Try it
 
-Try the demo at [https://huggingface.co/spaces/agent-distillation-hf/agent-distill-race](https://huggingface.co/spaces/agent-distillation-hf/agent-distill-race).
+Try the demo at [https://huggingface.co/spaces/agent-distillation-hf/agent-distill-race](https://huggingface.co/spaces/agent-distillation-hf/agent-distill-race). We serve the student with MTP speculative decoding, deployed on [Inference Endpoints](https://huggingface.co/docs/inference-endpoints/en/index).
 
 Every model, adapter, trace set and evaluation from this post is public in the [Agent distillation collection](https://huggingface.co/collections/agent-distillation-hf/agent-distillation-6b09e6966000e7910fd46633), organised by use case and student family. Every episode opens in the Hub's agent-traces viewer, so each number here can be traced to the conversations behind it.
