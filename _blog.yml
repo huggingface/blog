@@ -6139,3 +6139,36 @@
     - evaluation
     - benchmark
     - open-source
+
+- local: evaleval-eu-ai-office
+  date: December 10, 2026
+  tags:
+    - evaluation
+    - research
+    - ethics
+    - community
+    - open-source-collab
+
+- local: color-speech
+  date: December 10, 2026
+  tags:
+    - audio
+    - case-studies
+    - open-source-collab
+
+- local: phonon-15-languages
+  date: December 10, 2026
+  tags:
+    - audio
+    - speech
+    - leaderboard
+    - multilingual
+
+- local: hf-s3ream
+  date: December 11, 2026
+  tags:
+    - guide
+    - storage
+    - jobs
+    - aws
+    - hub
