@@ -50,7 +50,7 @@ The evaluation ladder raises the bar at each level. At **level 1**, the swarm be
 
 <figure class="image text-center">
   <img class="mx-auto" src="https://huggingface.co/buckets/huggingface/training-swarms-blog-assets/resolve/part-2/evaluation-ladder.png" alt="Three levels of collective intelligence, from beating a single independent attempt to beating the vote and pass@n at the matched budget" width="100%">
-  <figcaption>The equal-budget evaluation ladder. <a href="https://arxiv.org/html/2611.32606v1#S3.F2">He et al., Figure 2</a>.</figcaption>
+  <figcaption>The equal-budget evaluation ladder. <a href="https://huggingface.co/papers/2611.32606">He et al., Figure 2</a>.</figcaption>
 </figure>
 
 For example, a team that generates as many tokens as six ordinary solo attempts faces maj@6 and pass@6. In our practical example below, Serial solo gets the whole team’s generation cap in one attempt. We calculate pass@4 from the four independent answers to see how often a correct answer was available.
@@ -59,18 +59,18 @@ Select@4 is another way to use four independent attempts. A separate model call 
 
 ## How can agents communicate?
 
-We’ll use HiddenBench to explore how four agents reach a decision. They all receive clues pointing to a plausible wrong answer, and each starts with different private evidence. In one evacuation-site problem, the shared-context protocol lets agents share facts with comments. One agent reports that three agents independently picked Lunar Base. Even the agent with all the facts follows that lead, and all four answer incorrectly. When fact forwarding is added, one agent passes along a clue about the cleared landing pads, and all four answer correctly in that run. [He et al., Figure 6(b)](https://arxiv.org/html/2611.32606v1#S5.F6)
+We’ll use HiddenBench to explore how four agents reach a decision. They all receive clues pointing to a plausible wrong answer, and each starts with different private evidence. In one evacuation-site problem, the shared-context protocol lets agents share facts with comments. One agent reports that three agents independently picked Lunar Base. Even the agent with all the facts follows that lead, and all four answer incorrectly. When fact forwarding is added, one agent passes along a clue about the cleared landing pads, and all four answer correctly in that run. [He et al., Figure 6(b)](https://huggingface.co/papers/2611.32606)
 
 The figure below shows the accuracy margin for each communication protocol. Each protocol faces its own pass@n reference because each spends a different number of completion tokens.
 
 <figure class="image text-center">
   <img class="mx-auto" src="https://huggingface.co/buckets/huggingface/training-swarms-blog-assets/resolve/part-2/hiddenbench-protocols.png" alt="HiddenBench accuracy margins over token-matched pass@n for debate and evidence-sharing protocols, with 95% intervals" width="75%">
-  <figcaption>HiddenBench communication protocols. <a href="https://arxiv.org/html/2611.32606v1#S4.F5">He et al., Figure 5(b)</a>.</figcaption>
+  <figcaption>HiddenBench communication protocols. <a href="https://huggingface.co/papers/2611.32606">He et al., Figure 5(b)</a>.</figcaption>
 </figure>
 
 Across those decisions, the ordinary blackboard, where agents send messages, scored **36.9%**. That was enough to beat the independent vote. Several agents voting for the same decoy make a surprisingly easy opponent. In the fact-forwarding protocol, the agents were told the facts were split and asked to pass along their own evidence. They scored **95.9%**, about 31 percentage points above independent pass@n, while spending the equivalent of 6.2 independent attempts. The ordinary board spent 8.6. For another point of comparison, a single agent given *all* the facts at equal budget scored 94.2%.
 
-[Table 2](https://arxiv.org/html/2611.32606v1#S5.T2). HiddenBench results by communication protocol
+[Table 2](https://huggingface.co/papers/2611.32606). HiddenBench results by communication protocol
 
 | Protocol | Accuracy | n<sub>B</sub> | Margin | Level |
 | --- | ---: | ---: | ---: | ---: |
@@ -90,7 +90,7 @@ A **facts-only blackboard** enforces the rule in software. An agent can copy a l
 
 If you give multiple agents the same hard science question, the same clues are less helpful. In He et al.’s tests across six benchmarks where agents all saw the same information, debate, a shared blackboard and a coordinator agent all scored at or below the token-matched vote for Qwen3.5-9B.
 
-In DocSweep, every agent could open the same documents, but the facts needed for an answer were spread across more documents than one agent could read within its limit. The team assigned different documents to different readers, then combined their findings into one answer. It beat pass@n at a matched generation budget. In other words, the team answered more questions correctly than the independent runs could cover, even if we used the answer key to pick a correct response whenever any of those runs produced one. [DocSweep results and setup](https://arxiv.org/html/2611.32606v1#S5.SS2)
+In DocSweep, every agent could open the same documents, but the facts needed for an answer were spread across more documents than one agent could read within its limit. The team assigned different documents to different readers, then combined their findings into one answer. It beat pass@n at a matched generation budget. In other words, the team answered more questions correctly than the independent runs could cover, even if we used the answer key to pick a correct response whenever any of those runs produced one. [DocSweep results and setup, Section 5.2](https://huggingface.co/papers/2611.32606)
 
 He et al. also trained a 9B model on turns from its own group conversations. After one generation, a solo agent scored the same. Yet on questions that both generations could solve alone, the trained team gained 17.7 percentage points when the facts were split. It got better at using the other agents.
 
