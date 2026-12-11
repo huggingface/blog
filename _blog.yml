@@ -6163,3 +6163,12 @@
     - jobs
     - aws
     - hub
+
+- local: training-swarms-part-2
+  date: December 11, 2026
+  tags:
+    - agents
+    - evaluation
+    - benchmark
+    - local-ai
+    - open-source
