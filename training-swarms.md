@@ -10,6 +10,8 @@ authors:
 
 *Part 1: Understanding swarms and training to communicate*
 
+Continue to [Part 2 on evaluating when agent communication helps](https://huggingface.co/blog/training-swarms-part-2).
+
 This is an aspirational blog series for aspirational readers. We (us, the community, you) want to build our own agent swarms because they're exciting, challenging, and increasingly capable. Furthermore, it would be extremely cool if we could train our own agents to work in a swarm. And exponentially cool if those swarms used small and affordable models.
 
 That's what we'll do in this series! Each blog post will include some context on building swarms, alongside reproducible examples that you can run on Hugging Face Jobs. This post's example takes about five hours on two H200s, which costs roughly $50.
