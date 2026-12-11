@@ -1,12 +1,12 @@
 ---
-title: "Copy hundreds of terabytes from S3 into Hugging Face Buckets"
+title: "Petabyte-scale streaming copy from Amazon S3 to Hugging Face Buckets"
 thumbnail: /blog/assets/hf-s3ream/thumbnail.png
 authors:
 - user: glutamatt
   org: huggingface
 ---
 
-# Copy hundreds of terabytes from S3 into Hugging Face Buckets
+# Petabyte-scale streaming copy from Amazon S3 to Hugging Face Buckets
 
 Today we introduce hf-s3ream, a tool that copies data from an AWS S3 bucket into a [Hugging Face Storage Bucket](https://huggingface.co/docs/hub/storage-buckets). You can start it from a terminal or from a web page. The copy itself runs on [HF Jobs](https://huggingface.co/docs/hub/jobs), billed by the minute. Many jobs share the work, so the data moves fast from cloud to cloud, and none of it goes through your laptop or your network.
 
@@ -29,7 +29,7 @@ You can also start it from your browser: the [hf-s3ream Space](https://huggingfa
 
 If you close the terminal or the browser tab, the copy keeps going. To follow it again later, run `hf s3ream attach` from any terminal, or open the Space again with the same address, which names the copy.
 
-Before starting, both show you a plan with the estimated time and cost. Then many copy jobs run in parallel, and the tool checks the destination once they're done. These jobs write with [Xet](https://huggingface.co/docs/hub/xet/index), the storage system of the Hub, which uploads only the chunks that the storage does not have yet. So when a part of the copy fails and starts again, or when you run the copy again, the data already stored is not uploaded again. In one test run on public data, hf-s3ream copied 30.2 TiB across 756,592 files in 17 minutes, for $21 worth of Jobs.
+Before starting, both show you a plan with the estimated time and cost. Then many copy jobs run in parallel, and the tool checks the destination once they're done. These jobs write with [Xet](https://huggingface.co/docs/hub/xet/index), the storage system of the Hub, which uploads only the chunks that the storage does not have yet. So when a part of the copy fails and starts again, or when you run the copy again, the data already stored is not uploaded again. In our largest test, hf-s3ream copied more than 1,000 TiB across 11.7 million files in less than 6 hours, for less than $1 of Jobs per TiB.
 
 ## When to use hf-s3ream
 
@@ -86,7 +86,7 @@ All options and exit codes are in the [CLI README](https://github.com/glutamatt/
 
 ![hf s3ream in a terminal: the plan with its time and cost, then the live progress](https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/hf-s3ream/terminal-copy.png)
 
-*The figures of the first copy below (30.2 TiB, 756,592 files, 17 min). The names are examples.*
+*The figures of a copy of public NOAA data (30.2 TiB, 756,592 files, 17 min). The names are examples.*
 
 ### The hf-s3ream Space
 
@@ -99,24 +99,23 @@ The [Space](https://huggingface.co/spaces/glutamatt/hf-s3ream) is a static page 
 
 ![The Space during a copy: the throughput grows as the fleet grows, with the files, the time left and the cost so far](https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/hf-s3ream/space-copy.png)
 
-*The demo mode of the Space, which replays the third copy in the table below. Its costs are not real.*
+*The demo mode of the Space, which replays a copy of 32.9 TiB of public NOAA data. Its costs are not real.*
 
 **To stop a copy from anywhere**, cancel the planner job on your [Jobs page](https://huggingface.co/jobs): the planner then cancels its copiers, and a copier also cancels itself when its planner has ended. Files that are already copied stay in the bucket. To finish the copy later, run it again with `--skip-existing` (**Skip existing** in the Space), so that the files already there with the same size are skipped.
 
 **A source that grows during the copy** does not make the copy fail. The planner lists the source once, at the start, so files that arrive after this list are not copied. They do not count as a failure, and the end of the copy says how many there are. To copy them, run the copy again with `--skip-existing`: the CLI prints the command, and in the Space, you switch on **Skip existing**. The [user guide](https://github.com/glutamatt/hf-s3ream/blob/main/docs/GUIDE.md#run-a-copy-again) and the [design page](https://github.com/glutamatt/hf-s3ream/blob/main/docs/DESIGN.md#a-source-that-grows-during-the-copy) give the details.
 
-## Four copies of public data
+## One petabyte from S3
 
-On 25 November and 2 December 2026, I copied four folders of satellite images (NOAA's GOES satellites) from the [AWS Open Data registry](https://registry.opendata.aws/) into private test buckets. Each file is 40 to 50 MiB, and I had never copied this data before, so the storage did not already have its chunks.
+On 10 December 2026, I copied one of our own S3 buckets, with model checkpoints from past training runs, into a Hugging Face Bucket, with the default settings. The storage had never seen this data, so every byte was uploaded.
 
-| Started from | Source | Files | Data | Time | Copiers at the same time | Jobs cost |
-|---|---|---|---|---|---|---|
-| `hf s3ream` | `s3://noaa-goes18/ABI-L1b-RadF/2026/` | 756,592 | 30.2 TiB | 17 min | 16 → 60 | $21.32 |
-| the Space | `s3://noaa-goes17/ABI-L1b-RadF/2018/` | 175,775 | 8.2 TiB, verified | 9 min | 16 → 36 | $5.07 |
-| the Space | `s3://noaa-goes18/ABI-L1b-RadF/2024/` | 838,802 | 32.9 TiB, verified | 25 min | 16 → 64 | $25.02 |
-| `hf s3ream` | `s3://noaa-goes18/ABI-L1b-RadF/2025/` | 839,981 | 32.8 TiB, verified | 20 min | 16 → 56 | $23.66 |
+- 11.7 million files, 1,017 TiB, about 90 MiB per file
+- 5 h 40 min from the start of the planner to its end
+- 16 → 64 copiers: about 50 GiB/s on average, and 70 GiB/s at the peak
+- no failed range: when one copier lost its machine, the planner started it again
+- verified: the bucket has the same files and bytes as the source
 
-The time goes from the start of the planner to its end: the list, the copy and the check. The first folder was still receiving new files during the copy, so this copy is not marked "verified". The jobs cost between $0.62 and $0.76 per TiB copied, while AWS and the bucket storage are billed separately (see [What it costs](#what-it-costs)). The first three copies ran with an earlier rule for the number of copiers, which let it grow further past the point where more copiers stop helping. The fourth copy ran with the current rule ([below](#how-many-copiers-run-at-the-same-time)).
+Before this, I tested the tool on four folders of public satellite images (NOAA's GOES satellites, 8 to 33 TiB, files of 40 to 50 MiB). The graphs below come from these copies.
 
 ### What to expect for your bucket
 
@@ -129,7 +128,9 @@ Two limits decide the time of a copy:
 - **The bytes.** On these copies, each copier sent about 1.1 GiB/s. A copy starts with 16 copiers and adds 4 each minute while throughput keeps growing, up to 64 at the same time.
 - **The files.** The destination registers about 1,000 files per second for each bucket, and this is the flat part of the graph: 43 GiB/s of files of about 42 MiB is about 1,000 files per second. With small files, this is the limit, even with more copiers: 10 million files, for example, take about three hours.
 
-The time of a copy is about the longer of these two times, and the dry-run does this calculation for you, on your own bucket, with the estimated cost. The actual run may differ, because the speed also depends on the chunks that the storage already has ([lesson 4 below](#what-i-learned-when-i-built-it)) and on how busy the shared storage is at that moment. The figure of 1,000 files per second is the one I measured, and the plan uses it too ([The plan](https://github.com/glutamatt/hf-s3ream/blob/main/docs/DESIGN.md#the-plan)).
+In the petabyte copy, files of about 90 MiB kept the rate below 1,000 files per second, so the speed grew with the copiers up to the maximum of 64: about 1.1 GiB/s each.
+
+The time of a copy is about the longer of these two times, and the dry-run does this calculation for you, on your own bucket, with the estimated cost. The actual run may differ, because the speed also depends on how busy the shared storage is at that moment. The figure of 1,000 files per second is the one I measured, and the plan uses it too ([The plan](https://github.com/glutamatt/hf-s3ream/blob/main/docs/DESIGN.md#the-plan)).
 
 ## How it works
 
@@ -147,7 +148,7 @@ If there are too few copiers, the copy is slow. But each extra copier costs mone
 
 ![Fleet size and throughput during a 32.8 TiB copy](https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/hf-s3ream/fleet-timeline.png)
 
-*The fourth copy: 839,981 files, 32.8 TiB. The number of copiers grows from 16 to 56, but the speed stops near 40 to 44 GiB/s at about 42 copiers. More copiers do not make the copy faster, so the planner goes back to 42 copiers, the best number that it measured. Then no range is left to start, and the last copiers end.*
+*A copy of NOAA data: 839,981 files, 32.8 TiB. The number of copiers grows from 16 to 56, but the speed stops near 40 to 44 GiB/s at about 42 copiers. More copiers do not make the copy faster, so the planner goes back to 42 copiers, the best number that it measured. Then no range is left to start, and the last copiers end.*
 
 The exact rule, and the reasons for it: [Adaptive concurrency](https://github.com/glutamatt/hf-s3ream/blob/main/docs/ADAPTIVE-CONCURRENCY.md#the-rule).
 
@@ -213,11 +214,9 @@ More limits, and what to do: the [user guide](https://github.com/glutamatt/hf-s3
 
 **3. Memory is shared, so share it fairly.** At its start, a copier reads its memory limit, makes one pool of memory from it, and gives each big file a fair share of this pool.
 
-**4. Some data is already there.** Xet uploads only the chunks that the storage does not have, so the same copy can be fast or slow, depending on what was uploaded before. It also means that a load test needs data that was never uploaded.
+**4. Each file must be registered.** For one bucket, the storage registers about a thousand files per second, so with many small files, more copiers do not finish sooner. The copiers register small groups of files while they upload, and the plan counts the files, not only the bytes.
 
-**5. Each file must be registered.** For one bucket, the storage registers about a thousand files per second, so with many small files, more copiers do not finish sooner. The copiers register small groups of files while they upload, and the plan counts the files, not only the bytes.
-
-**6. The speed of jobs varies.** On the smaller types of jobs, the speed changes a lot from one job to the next, so for big copies, the plan proposes the larger `cpu-performance` type. It also gives each copier a few minutes of work, because each new copier waits for a machine and pays for every minute that it starts.
+**5. The speed of jobs varies.** On the smaller types of jobs, the speed changes a lot from one job to the next, so for big copies, the plan proposes the larger `cpu-performance` type. It also gives each copier a few minutes of work, because each new copier waits for a machine and pays for every minute that it starts.
 
 ## Try it
 
