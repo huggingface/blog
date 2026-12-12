@@ -255,9 +255,9 @@ sandbox = Sandbox(headless=False, resolution=(1920, 1080))
 
 # Create your agent
 agent = CustomDesktopAgent(
-    model=model,
-    data_dir="data",
-    desktop=sandbox,
+    model=model,
+    data_dir="data",
+    desktop=sandbox,
 )
 
 # Run a task

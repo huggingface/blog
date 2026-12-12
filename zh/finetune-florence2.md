@@ -100,7 +100,8 @@ for param in model.vision_tower.parameters():
 现在开始微调模型！我们构建一个训练 PyTorch 数据集，并为数据集中的每个问题添加 `\<DocVQA\>` 前缀。
 
 ```python
-import torch from torch.utils.data import Dataset
+import torch
+from torch.utils.data import Dataset
 
 class DocVQADataset(Dataset):
 
@@ -183,7 +184,7 @@ for epoch in range(epochs):
             loss = outputs.loss
             val_loss += loss.item()
 
-      print(val_loss / len(val_loader))
+    print(val_loss / len(val_loader))
 ```
 
 你可以分别对模型和处理器调用 `save_pretrained()` 以保存它们。微调后的模型在 [此处](https://huggingface.co/HuggingFaceM4/Florence-2-DocVQA)，你还可以在 [此处](https://huggingface.co/spaces/andito/Florence-2-DocVQA) 找到其演示。

@@ -367,7 +367,7 @@ df_ns = df_ns[df_ns['label'] != 'MULTI_LABEL'].copy()
 if args['remove']:
     df_ns = df_ns.drop(index=df_ns[df_ns['label'] == args['remove']].index)
 
-print(‘DATA FETCHING DONE')
+print('DATA FETCHING DONE')
 print('DATASET HAS %d SAMPLES' % (len(df_ns)))
 print('SAVING THE PROCESSED DATASET TO: %s' % os.path.abspath(output_path))
 

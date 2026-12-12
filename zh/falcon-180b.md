@@ -132,7 +132,7 @@ output = model.generate(
     max_new_tokens=50,
 )
 output = output[0].to("cpu")
-print(tokenizer.decode(output)
+print(tokenizer.decode(output))
 ```
 
 这可能会产生如下输出结果:
@@ -151,7 +151,7 @@ Falcon 180B 的 8 位和 4 位量化版本在评估方面与 `bfloat16` 几乎�
 model = AutoModelForCausalLM.from_pretrained(
     model_id,
     torch_dtype=torch.bfloat16,
-    **load_in_8bit=True,**
+    load_in_8bit=True,
     device_map="auto",
 )
 ```

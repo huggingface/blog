@@ -366,7 +366,7 @@ huggingface_estimator = HuggingFace(
         transformers_version='4.4.2',
         pytorch_version='1.6.0',
         py_version='py36',
-        hyperparameters = hyperparameters
+        hyperparameters = hyperparameters,
         distribution = distribution
 )
 ```
@@ -446,7 +446,7 @@ huggingface_estimator = HuggingFace(
         source_dir='./scripts',
         instance_type='ml.p3.2xlarge',
         instance_count=1,
-	      checkpoint_s3_uri=f's3://{sess.default_bucket()}/checkpoints'
+        checkpoint_s3_uri=f's3://{sess.default_bucket()}/checkpoints',
         use_spot_instances=True,
         max_wait=3600, # This should be equal to or greater than max_run in seconds'
         max_run=1000,
