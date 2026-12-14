@@ -115,6 +115,9 @@ optimizer = torch.optim.AdamW(model.parameters(), lr=1e-5)
 
 # This registers the model with Ulysses and wraps the dataloader
 model, optimizer, dataloader = accelerator.prepare(model, optimizer, dataloader)
+
+# `from_pretrained` returns the model in eval mode, where sequence parallelism is off
+model.train()
 ```
 
 The `prepare()` call:
@@ -133,24 +136,21 @@ if sp_size > 1:
 
     sp_group = groups._get_sequence_parallel_group()
 
-    # Gather losses and token counts from all SP ranks
-    losses_per_rank = torch.distributed.nn.functional.all_gather(loss, group=sp_group)
-    good_tokens = (batch["shift_labels"] != -100).view(-1).sum()
-    good_tokens_per_rank = torch.distributed.nn.functional.all_gather(good_tokens, group=sp_group)
+    # Sum the losses and token counts over the SP ranks.
+    # A shard with no valid token has a NaN mean and contributes zero.
+    good_tokens = (batch["shift_labels"] != -100).sum()
+    local_sum = torch.where(good_tokens > 0, loss.float(), 0.0) * good_tokens
+    totals = torch.stack((local_sum.detach(), good_tokens.float()))
+    torch.distributed.all_reduce(totals, group=sp_group)
 
-    # Weighted aggregation
-    total_loss = sum(
-        losses_per_rank[i] * good_tokens_per_rank[i]
-        for i in range(sp_size)
-        if good_tokens_per_rank[i] > 0
-    )
-    loss = total_loss / max(sum(good_tokens_per_rank), 1)
+    # The value is the mean over the whole sequence, but the gradient is only this rank's share
+    loss = (local_sum + (totals[0] - local_sum.detach())) / totals[1].clamp(min=1)
 
 accelerator.backward(loss)
 ```
 
 > [!NOTE]
-> The weighted loss aggregation ensures correct gradients when tokens are unevenly distributed across ranks (e.g., when some ranks contain only padding or masked out prompt tokens).
+> Weighting by the number of valid tokens gives the right mean when tokens are unevenly distributed across ranks (e.g., when some ranks contain only padding or masked out prompt tokens). Each rank backpropagates only its own share of that mean: DeepSpeed sums gradients over the SP group, so backpropagating the full mean on every rank would scale them by `sp_size`. An earlier version of this snippet did that ([transformers#51274](https://github.com/huggingface/transformers/issues/51274)). With ZeRO-3, this requires `deepspeed>=0.20.2` ([DeepSpeed#8854](https://github.com/deepspeedai/DeepSpeed/pull/8854)).
 
 > [!TIP]
 > Both Ulysses and Ring Attention use `position_ids` instead of `attention_mask` for causal masking during training. A 4D attention mask at these sequence lengths would be just as prohibitive as the attention scores themselves—at 128k tokens, that's another ~1TB tensor. Position IDs achieve the same causal behavior with  \\( O(n) \\) memory instead of  \\( O(n^2) \\). During evaluation/inference, DeepSpeed's SP attention layer can bypass the SP operations entirely (via `disable_in_eval`) and fall back to the model's default attention implementation.
