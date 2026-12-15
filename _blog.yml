@@ -6172,3 +6172,11 @@
     - benchmark
     - local-ai
     - open-source
+
+- local: phonon-small
+  date: December 15, 2026
+  tags:
+    - audio
+    - speech
+    - on-device
+    - open-source
