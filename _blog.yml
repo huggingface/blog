@@ -6180,3 +6180,14 @@
     - speech
     - on-device
     - open-source
+
+- local: diffusersjs
+  date: December 15, 2026
+  tags:
+    - announcement
+    - diffusers.js
+    - diffusers
+    - webgpu
+    - javascript
+    - on-device
+
