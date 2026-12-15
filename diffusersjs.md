@@ -7,7 +7,7 @@ authors:
 
 # Introducing Diffusers.js: local image, video and music generation in your browser
 
-Today we're releasing **[Diffusers.js](https://www.npmjs.com/package/@huggingface/diffusers)**, a JavaScript library that runs state-of-the-art diffusion models locally, in your browser. You can generate, edit, and upscale images, make short videos and even compose songs, all on your own GPU powered by custom WebGPU kernels. There's no server and no API key, meaning none of your prompts or generations leave your device.
+Today we're releasing **[Diffusers.js](https://www.npmjs.com/package/@huggingface/diffusers)**, a JavaScript library that runs state-of-the-art diffusion models locally, in your browser at native speeds. You can generate, edit, and upscale images, make short videos and even compose songs, all on your own GPU powered by custom WebGPU kernels. There's no server and no API key, meaning none of your prompts or generations leave your device.
 
 <figure class="image text-center">
   <video class="mx-auto" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/diffusersjs/diffusersjs-launch-video-small.mp4" width="100%" autoplay muted loop playsinline controls aria-label="The Diffusers.js launch video"></video>
