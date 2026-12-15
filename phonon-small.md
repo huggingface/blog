@@ -106,7 +106,7 @@ Like the larger Phonon models, the small ones use a causal transformer backbone 
 
 ### Download the model
 
-All three models are on Hugging Face. **License: TBC.** Each model contains `config.json`, `model.safetensors`, `model.q8.gguf` and `tokenizer.json`; Phonon 6.8M and 13M also include their built-in voice (`default-voice.safetensors`).
+All three models are on Hugging Face under the CC BY-NC 4.0 license: free for research and non-commercial use. Each model contains `config.json`, `model.safetensors`, `model.q8.gguf` and `tokenizer.json`; Phonon 6.8M and 13M also include their built-in voice (`default-voice.safetensors`).
 
 | Model | Repo |
 | --- | --- |
@@ -145,4 +145,4 @@ Then follow the README to integrate Phonon into my stack and report the model si
 
 This is how we work with FORVIA, our design partner for Phonon in the car. Together we fine-tune Phonon and build custom models for automotive use cases, from cockpit assistants and navigation prompts to brand signature voices. The voice runs fully inside the vehicle, so it works the same in a tunnel, in an underground car park or on a rural road with no coverage, and in-cabin conversations stay in the car.
 
-If you have a device and a use case in mind, tell us about it. <!-- TODO: contact link -->
+If you have a device and a use case in mind, [tell us about it](https://gradium.ai/contact).
