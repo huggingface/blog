@@ -28,9 +28,9 @@ On October 20, we released Gradium Phonon, open-source text-to-speech that runs 
 
 You can design custom voices from a text description or clone one from a short recording in [Gradium Studio](https://studio.gradium.ai/), then download it for Phonon. **No other model this small lets you choose your own voice with that much flexibility** (as far as we know).
 
-Smaller, and better: on our hard sentences (numbers, dates, currencies, names), Phonon 13M makes fewer errors than the October Phonon 31M (1.83% vs 2.08% word error rate), and it sounds more natural too: in our blind listening test, listeners preferred it over the 31M in 89 of 152 head-to-head comparisons (Elo 1563 vs 1512).
+Smaller, and better: on our [hard sentences](https://huggingface.co/datasets/gradium/tts-hard-sentences-202610) (numbers, dates, currencies, names), Phonon 13M makes fewer errors than the October Phonon 31M (1.83% vs 2.08% word error rate), and it sounds more natural too: in our blind listening test, listeners preferred it over the 31M model in 89 of 152 head-to-head comparisons (Elo 1563 vs 1512).
 
-**A much smaller codec.** Each model generates speech with its main network, then a codec decoder turns that output into the audio you hear. The model names count only the main network. The codec shrank too: from 10.3M parameters in the October release to 2.7M today, almost 4x smaller, and it is the same 2.7M decoder in all three models. This is a big part of why the downloads are so small: the full Phonon 4.5M is 7.2M parameters, codec included.
+**A much smaller codec.** Each model generates speech with its main network, then a codec decoder turns that output into the audio you hear. The model names count only the main network. The codec shrank too: from 10.3M parameters in the October release to 2.7M today, almost 4x smaller, and all three models use a decoder of that size (Phonon 6.8M and 13M share [this one](https://huggingface.co/gradium/phonon-mimi-77f27d6a)). This is a big part of why the downloads are so small: the full Phonon 4.5M is 7.2M parameters, codec included.
 
 All models are open-weight and available on the [Hugging Face Hub](https://huggingface.co/collections/gradium/phonon).
 
@@ -55,7 +55,7 @@ All models are open-weight and available on the [Hugging Face Hub](https://huggi
 
 ![Elo from the blind listening test, 2,851 votes, 95% intervals](https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-small/elo_chart.png)
 
-*Method: blind pairwise listening tests, December 2026, where every model meets every other: the three new models, Phonon 31M (released), Kokoro (82M) and Magpie (357M). 2,851 votes in total, 60 to 160 per pair, 20 English sentences; Phonon models in 9 voices, Kokoro and Magpie in their own voices matched by gender. Elo: Bradley-Terry fit, 1500 = average.*
+*Method: blind pairwise listening tests, December 2026, where every model meets every other: the three new models, Phonon 31M (released), [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (82M) and [Magpie](https://huggingface.co/nvidia/magpie_tts_multilingual_357m) (357M). 2,851 votes in total, 60 to 160 per pair, 20 English sentences; Phonon models in 9 voices, Kokoro and Magpie in their own voices matched by gender. Elo: Bradley-Terry fit, 1500 = average.*
 
 **Accuracy**
 
@@ -104,7 +104,7 @@ Small does not mean lower quality. On the Hugging Face [Open TTS Leaderboard](ht
 
 ## How the small models work
 
-Phonon builds on earlier research at Kyutai on [Continuous Audio Language Models](https://huggingface.co/papers/2509.06926), which led to the development of Pocket TTS and demonstrated real-time, high-quality speech synthesis on consumer CPUs [Kyutai, Pocket TTS, January 2026], including latest developments that push miniaturization even further [[Orsini, 2026](https://kyutai.org/blog/2026-10-20-pocket-tts-small/)]. The three new models continue this line of work: at Gradium, we are extending this research towards accurate, controllable on-device speech synthesis for real-world applications, at a size small enough for microcontrollers and browsers.
+Phonon builds on earlier research at Kyutai on [Continuous Audio Language Models](https://huggingface.co/papers/2509.06926), which led to the development of [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) and demonstrated real-time, high-quality speech synthesis on consumer CPUs, including latest developments that push miniaturization even further [[Orsini, 2026](https://kyutai.org/blog/2026-10-20-pocket-tts-small/)]. The three new models continue this line of work: at Gradium, we are extending this research towards accurate, controllable on-device speech synthesis for real-world applications, at a size small enough for microcontrollers and browsers.
 
 Like the larger Phonon models, the small ones use a causal transformer backbone that reads raw text through a SentencePiece tokenizer, generates a latent vector for each 80 ms frame, and turns it into audio with a flow-matching head and a smaller variant of the [Mimi](https://huggingface.co/kyutai/mimi) decoder. Two changes make them this small: fewer and narrower backbone layers, distilled from a larger Phonon teacher, and a new codec decoder of 2.7M parameters instead of 10.3M. In Phonon 4.5M 9 voices, the 9 voices are embedded in the weights.
 
