@@ -65,11 +65,15 @@ All models are open-weight and available on the [Hugging Face Hub](https://huggi
 
 ## Audio samples
 
-| | Phonon | Kokoro |
-| --- | --- | --- |
-| **Phonon 4.5M 9 voices vs Kokoro**: "Could you tell me where the nearest pharmacy is, please?" (voice Russell) | <audio controls preload="none" src="https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-small/phonon-4.5m-vs-kokoro-final_phonon.mp3"></audio> | <audio controls preload="none" src="https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-small/phonon-4.5m-vs-kokoro-final_kokoro.mp3"></audio> |
-| **Phonon 6.8M vs Kokoro**: "You're right to be annoyed, that's the third window we've missed. No vague estimate this time." (voice Toby) | <audio controls preload="none" src="https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-small/phonon-6.8m-vs-kokoro-final_phonon.mp3"></audio> | <audio controls preload="none" src="https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-small/phonon-6.8m-vs-kokoro-final_kokoro.mp3"></audio> |
-| **Phonon 13M vs Kokoro**: "I'm sorry, the claim was denied. Let me take a look at it myself before you do anything." (voice Reuben) | <audio controls preload="none" src="https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-small/phonon-13m-vs-kokoro-final_phonon.mp3"></audio> | <audio controls preload="none" src="https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-small/phonon-13m-vs-kokoro-final_kokoro.mp3"></audio> |
+<table>
+  <tr><th>Phonon</th><th>Kokoro</th></tr>
+  <tr><td colspan="2"><strong>Phonon 4.5M 9 voices vs Kokoro</strong>: "Could you tell me where the nearest pharmacy is, please?" (voice Russell)</td></tr>
+  <tr><td><audio controls style="width:100%" preload="none" src="https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-small/phonon-4.5m-vs-kokoro-final_phonon.mp3"></audio></td><td><audio controls style="width:100%" preload="none" src="https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-small/phonon-4.5m-vs-kokoro-final_kokoro.mp3"></audio></td></tr>
+  <tr><td colspan="2"><strong>Phonon 6.8M vs Kokoro</strong>: "You're right to be annoyed, that's the third window we've missed. No vague estimate this time." (voice Toby)</td></tr>
+  <tr><td><audio controls style="width:100%" preload="none" src="https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-small/phonon-6.8m-vs-kokoro-final_phonon.mp3"></audio></td><td><audio controls style="width:100%" preload="none" src="https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-small/phonon-6.8m-vs-kokoro-final_kokoro.mp3"></audio></td></tr>
+  <tr><td colspan="2"><strong>Phonon 13M vs Kokoro</strong>: "I'm sorry, the claim was denied. Let me take a look at it myself before you do anything." (voice Reuben)</td></tr>
+  <tr><td><audio controls style="width:100%" preload="none" src="https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-small/phonon-13m-vs-kokoro-final_phonon.mp3"></audio></td><td><audio controls style="width:100%" preload="none" src="https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-small/phonon-13m-vs-kokoro-final_kokoro.mp3"></audio></td></tr>
+</table>
 
 **The 9 built-in voices of Phonon 4.5M 9 voices**: one sample per voice, each its clearest win in the blind listening test.
 
