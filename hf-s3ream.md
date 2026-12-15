@@ -64,7 +64,7 @@ Both follow the same three steps:
 2. **The copy.** Once you confirm, a single "planner" job starts and runs the whole copy. While it runs, you see the bytes and files copied, the number of copiers, and the cost so far. You can close the terminal or the browser tab: the copy keeps going. You can also stop it at any time, from the CLI, the Space or your Jobs page (see below).
 3. **The check.** When all copiers are done, the planner lists the destination and compares it with the plan: first the number of files and bytes in each part, then the names and sizes where they differ. It does not compare the content of the files, as there is no checksum. You get the result, with the files and bytes copied and the cost. If files are missing, the planner's log names up to ten of them, with the command that copies each incomplete part again, and the Space shows these names too. More details: [Verification](https://github.com/glutamatt/hf-s3ream/blob/main/docs/DESIGN.md#verification).
 
-Your Hugging Face account needs a positive [credit balance](https://huggingface.co/settings/billing). Pre-paid credits count, and so do the monthly credits of a PRO, Team or Enterprise plan. A public source needs no AWS key at all, for example the buckets of the [AWS Open Data registry](https://registry.opendata.aws/).
+Your Hugging Face account needs a positive [credit balance](https://huggingface.co/settings/billing). Pre-paid credits count, and so do the monthly credits of a PRO, Team or Enterprise plan. Most public sources need no AWS key at all, for example most buckets of the [AWS Open Data registry](https://registry.opendata.aws/).
 
 ### The hf-s3ream CLI
 
@@ -156,7 +156,7 @@ The exact rule, and the reasons for it: [Adaptive concurrency](https://github.co
 
 Your AWS keys go from your machine (terminal) or from your browser (Space) to the Hugging Face API, which keeps them as [encrypted job secrets](https://huggingface.co/docs/hub/jobs-configuration#environment-variables-and-secrets). The Space has no server of its own, so your keys go nowhere else. The planner gives the keys to each copier, also as encrypted secrets, so you must trust the code that runs in these jobs. The CLI, the Space and the container image are all open source, and every copy runs a pinned release of the image (`hf s3ream --version` shows which one).
 
-Still, give the copy the smallest key you can: a read-only key, for the source folder only (`s3:ListBucket` and `s3:GetObject`), that expires soon but not before the copy ends. A public source needs no key. Here is a minimal IAM policy for the folder `my/prefix/` of the bucket `my-bucket`:
+Still, give the copy the smallest key you can: a read-only key, for the source folder only (`s3:ListBucket` and `s3:GetObject`), that expires soon but not before the copy ends. Most public sources need no key. Here is a minimal IAM policy for the folder `my/prefix/` of the bucket `my-bucket`:
 
 ```json
 {
@@ -202,7 +202,7 @@ More limits, and what to do: the [user guide](https://github.com/glutamatt/hf-s3
 
 ## Use case: Common Crawl
 
-[Common Crawl](https://commoncrawl.org) gives a free and open copy of the web, called a crawl, and its main copy is in S3. Since April 2026, some crawls are also in a public Hugging Face Bucket, [commoncrawl/commoncrawl](https://huggingface.co/buckets/commoncrawl/commoncrawl), as Common Crawl [explains](https://commoncrawl.org/blog/getting-started-with-common-crawl-data-on-hugging-face). Common Crawl uses hf-s3ream to copy its recent crawls there: one crawl each month, of about half a million files.
+[Common Crawl](https://commoncrawl.org) gives a free and open copy of the web, called a crawl, and its main copy is in S3. Its S3 bucket is public, but it needs AWS credentials (from any AWS account): `--no-sign-request` does not work there. Since April 2026, some crawls are also in a public Hugging Face Bucket, [commoncrawl/commoncrawl](https://huggingface.co/buckets/commoncrawl/commoncrawl), as Common Crawl [explains](https://commoncrawl.org/blog/getting-started-with-common-crawl-data-on-hugging-face). Common Crawl uses hf-s3ream to copy its recent crawls there: one crawl each month, of about half a million files.
 
 [Malte Ostendorff](https://huggingface.co/malteos), at Common Crawl, does not use the planner: he runs the container as one single program, in one HF job, for hours. He chose this way because it is simple, the speed is enough for one crawl each month, and he did not want to give the job a token that can start other jobs. He also added the `--skip-existing` option to hf-s3ream, so that a stopped copy can start again and skip what is already in the bucket. The planner is for when time is important, and when it is not, one container is enough.
 
