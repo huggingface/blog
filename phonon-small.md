@@ -42,7 +42,12 @@ All models are open-weight and available on the [Hugging Face Hub](https://huggi
 | [Phonon 6.8M](https://huggingface.co/gradium/phonon-6.8m-en) | English | Built-in voice, or any voice designed or cloned in Gradium Studio (Download for Phonon) | 14.6 (q8), 26.2 (full precision) |
 | [Phonon 13M](https://huggingface.co/gradium/phonon-13m-en) | English | same as Phonon 6.8M | 22.1 (q8), 39.3 (full precision) |
 
-<!-- TODO: demo (Andi) -->
+<iframe
+  src="https://andito-phonon-webgpu.static.hf.space/?embed=1"
+  title="Try Phonon text to speech"
+  width="100%" height="390"
+  style="border:0" loading="lazy" allow="autoplay">
+</iframe>
 
 ## How the small models compare
 
