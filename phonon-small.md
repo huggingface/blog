@@ -34,7 +34,7 @@ Smaller, and better: on our hard sentences (numbers, dates, currencies, names), 
 
 All models are open-weight and available on the [Hugging Face Hub](https://huggingface.co/collections/gradium/phonon).
 
-<!-- TODO: hero video (Aïna) -->
+<video controls playsinline preload="metadata" width="100%" src="https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-small/phonon-small-hero.mp4"></video>
 
 | Model | Language | Voices | Model size MB with codec included |
 | --- | --- | --- | --- |
