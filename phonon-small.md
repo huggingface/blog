@@ -18,7 +18,7 @@ authors:
 
 # Phonon gets smaller: open-sourcing three Text-to-Speech models from 12 MB to 22 MB
 
-![Naturalness Elo vs model size (2,851 votes)](https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-small/hero_elo_vs_size.png)
+<iframe src="https://gradium-phonon-blog-figures.static.hf.space/small-elo-size.html" width="100%" height="480" frameborder="0" scrolling="no" title="Naturalness Elo against model size"></iframe>
 
 On October 20, we released Gradium Phonon, open-source text-to-speech that runs with no server and no network. Many of you told us [31M parameters](https://huggingface.co/gradium/phonon-31m-en) is still too much for microcontrollers, wearables, toys, cars, browsers and older phones. Today we open-source three much smaller English models, down to an 11.5 MB download, more than 5x smaller.
 
@@ -53,13 +53,13 @@ All models are open-weight and available on the [Hugging Face Hub](https://huggi
 
 **Naturalness**
 
-![Elo from the blind listening test, 2,851 votes, 95% intervals](https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-small/elo_chart.png)
+<iframe src="https://gradium-phonon-blog-figures.static.hf.space/small-elo.html" width="100%" height="440" frameborder="0" scrolling="no" title="Elo from the blind listening test, with 95% intervals"></iframe>
 
 *Method: blind pairwise listening tests, December 2026, where every model meets every other: the three new models, Phonon 31M (released), [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (82M) and [Magpie](https://huggingface.co/nvidia/magpie_tts_multilingual_357m) (357M). 2,851 votes in total, 60 to 160 per pair, 20 English sentences; Phonon models in 9 voices, Kokoro and Magpie in their own voices matched by gender. Elo: Bradley-Terry fit, 1500 = average.*
 
 **Accuracy**
 
-![LLM-judged word error rate, hard sentences and Seed-TTS](https://huggingface.co/datasets/gradium/phonon-blog-assets/resolve/main/phonon-small/accuracy_chart.png)
+<iframe src="https://gradium-phonon-blog-figures.static.hf.space/small-accuracy.html" width="100%" height="400" frameborder="0" scrolling="no" title="LLM-judged word error rate, hard sentences and Seed-TTS"></iframe>
 
 *LLM-judged word error rate, lower is better. Hard sentences: numbers, dates, currencies, abbreviations and names, published on Hugging Face as [gradium/tts-hard-sentences-202610](https://huggingface.co/datasets/gradium/tts-hard-sentences-202610). [Seed-TTS](https://github.com/BytedanceSpeech/seed-tts-eval): the English test set. Each model reads in its default voice. Measured December 2026.*
 
