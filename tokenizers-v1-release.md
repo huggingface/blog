@@ -15,7 +15,7 @@ authors:
 > [!TIP]
 > This post looks best in dark mode: switch the theme at the bottom of the page.
 
-Three months after the first release candidate, we're excited to announce we have released version `1.0.0` of the tokenizers library.
+Three months after the first release candidate, we're excited to announce we have released version `1.0.0` of the tokenizers library: **up to 50× faster than 0.23**, with the same token ids in 99.99% of encodes.
 
 Our pledge: making huggingface tokenizers the open reference for tokenization, fast enough for production and most flexible for research. We are committed to pushing the boundaries of performance for both inference and training of tokenizers. 
 
@@ -381,6 +381,10 @@ A few smaller pieces quietly pull a lot of weight alongside the sections above:
 - **Zero-copy `Normalize` (`Cow<'a, str>`) & `PieceNormalizer`** ([#2133](https://github.com/huggingface/tokenizers/pull/2133), [#2472](https://github.com/huggingface/tokenizers/pull/2472), [#2755](https://github.com/huggingface/tokenizers/pull/2755), [#2769](https://github.com/huggingface/tokenizers/pull/2769)): drops per-character offset tracking so unchanged text allocates nothing, while normalizing text slices *between* added tokens in-place into scratch memory.
 - **Oniguruma compatibility translator & lookaround rewriting** ([#2836](https://github.com/huggingface/tokenizers/pull/2836), [#2837](https://github.com/huggingface/tokenizers/pull/2837), [#2838](https://github.com/huggingface/tokenizers/pull/2838)): keeps C Oniguruma out of runtime even for custom regexes and replaces four lookaround regexes shipped by Hub tokenizers with equivalents that don't need the backtracking engine.
 - **Bound `DecodeStream`** ([#2807](https://github.com/huggingface/tokenizers/pull/2807), [#2808](https://github.com/huggingface/tokenizers/pull/2808)): binds streaming decode directly to the tokenizer for low-latency token-by-token generation.
+
+## Wrapping up
+
+tokenizers v1 is our biggest release yet: up to 50× faster, the same token ids as 0.23 in 99.99% of encodes, and a smaller library that runs in Python, Rust, Node.js and the browser. Upgrade with `pip install -U tokenizers` and tell us how it goes: open an [issue](https://github.com/huggingface/tokenizers/issues) for regressions or missing features, and come help close the remaining gaps on the [roadmap](https://huggingface.co/docs/tokenizers/main/en/roadmap).
 
 ## Appendix: reproducing the numbers
 
