@@ -42,7 +42,9 @@ We drew inspiration from others' work:
 - our word cache borrows from [Swiss Tables](https://abseil.io/about/design/swisstables) and [gigatoken](https://github.com/marcelroed/gigatoken)'s pre-token cache ([source](https://github.com/huggingface/tokenizers/blob/b592ad5138fef59e3353fd4ead7be5cf16768bf9/tokenizers/tk-encode/src/utils/word_cache.rs#L40-L52));
 - our vocabulary lookups use [PtrHash](https://github.com/RagnarGrootKoerkamp/PtrHash) perfect hashing ([source](https://github.com/huggingface/tokenizers/blob/b592ad5138fef59e3353fd4ead7be5cf16768bf9/tokenizers/tk-encode/src/utils/perfect_hash.rs#L10)).
 
-[fastokens](https://github.com/crusoecloud/fastokens) and [tokie](https://github.com/feyninc/tokie) in turn build on code and ideas from tokenizers ([1](https://github.com/crusoecloud/fastokens/blob/2d64ec1a0e34c9f181f4cb4fb77116d593cfc85f/README.md?plain=1#L82), [2](https://github.com/feyninc/tokie/blob/f2de9b80dba5e43aa449d51ad5bd006cac85ac61/README.md?plain=1#L296)). That's how open source moves the whole field forward.
+[fastokens](https://github.com/crusoecloud/fastokens) and [tokie](https://github.com/feyninc/tokie) in turn build on code and ideas from tokenizers ([1](https://github.com/crusoecloud/fastokens/blob/2d64ec1a0e34c9f181f4cb4fb77116d593cfc85f/README.md?plain=1#L82), [2](https://github.com/feyninc/tokie/blob/f2de9b80dba5e43aa449d51ad5bd006cac85ac61/README.md?plain=1#L296)).
+
+This is how open source moves the whole field forward.
 
 ## Correct
 
