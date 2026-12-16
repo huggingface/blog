@@ -10,8 +10,7 @@ authors:
 
 # tokenizers v1.0.0: Faster. Correct. Everywhere.
 
-<img class="block dark:hidden border-none" style="border:none;background:none" src="https://huggingface.co/buckets/tokenizers-community/blog-assets/resolve/v1-announcement/banner-wave-light.webp" alt="The title tokenizers v1.0 assembling from its UTF-8 bytes through Llama 3's BPE merges, with each token's id">
-<img class="hidden dark:block border-none" style="border:none;background:none" src="https://huggingface.co/buckets/tokenizers-community/blog-assets/resolve/v1-announcement/banner-wave-dark.webp" alt="The title tokenizers v1.0 assembling from its UTF-8 bytes through Llama 3's BPE merges, with each token's id">
+<img class="w-full border-none" style="border:none;background:none" src="https://huggingface.co/buckets/tokenizers-community/blog-assets/resolve/v1-announcement/header.gif" alt="The title tokenizers v1.0.0 cut into its Llama 3 tokens, glitching between the text, the token ids and the token strings">
 
 > [!TIP]
 > This post looks best in dark mode: switch the theme at the bottom of the page.
