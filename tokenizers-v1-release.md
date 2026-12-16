@@ -142,8 +142,6 @@ Here is how they stack up, from the input text to the token ids:
 
 *Figure 4: How the optimizations stack up. Each box is explained in one of the sections below.*
 
----
-
 ### 1. SIMD bitstreams (`bitcannon`) & dropping the Unicode dependency
 
 Most tokenizers have a step called "pre-tokenization", where the input text is split into smaller words, easier and faster to process with tokenization algorithms. Pre-tokenization is traditionally expressed as a regular expression, or "regex": a small language for describing text patterns. Regexes are easy to write and very flexible, which gives model authors a lot of freedom in how they pre-tokenize text.
@@ -185,8 +183,6 @@ Overall, the size of the pre-tokenization code in the compiled binary was reduce
 
 **PRs:** [#2150](https://github.com/huggingface/tokenizers/pull/2150) (SIMD UTF-8 classifier + `bitmap_gen`, drops `onig`) · [#2257](https://github.com/huggingface/tokenizers/pull/2257), [#2263](https://github.com/huggingface/tokenizers/pull/2263), [#2567](https://github.com/huggingface/tokenizers/pull/2567) (Tekken, literals, Kimi K2) · [#2434](https://github.com/huggingface/tokenizers/pull/2434), [#2650](https://github.com/huggingface/tokenizers/pull/2650) (`bitcannon` + RVV SIMD) · [#2472](https://github.com/huggingface/tokenizers/pull/2472) (drop `unicode-normalization-alignments`) · [#2558](https://github.com/huggingface/tokenizers/pull/2558) (Unicode 16 parity tables).
 
----
-
 ### 2. Compact vocabulary lookups: perfect hashing (`PtrHash`)
 
 Tokenizers v1 stores the tokenizers' vocabulary in perfect hash tables.
@@ -222,8 +218,6 @@ In numbers, for Llama 3:
 
 **PRs:** [#2188](https://github.com/huggingface/tokenizers/pull/2188), [#2321](https://github.com/huggingface/tokenizers/pull/2321) (`BucketVocabStore` / `PtrHash`) · [#2613](https://github.com/huggingface/tokenizers/pull/2613) (single-pass vocab build) · [#2826](https://github.com/huggingface/tokenizers/pull/2826), [#2845](https://github.com/huggingface/tokenizers/pull/2845) (edge-case & alignment fixes).
 
----
-
 ### 3. Fast added-token matching: a SIMD first-byte scan
 
 Added tokens are known at load time too. v0.23 compiled them into an Aho-Corasick automaton, which grew to tens of megabytes on models with thousands of added tokens.
@@ -241,8 +235,6 @@ Added tokens (like Llama 3's 256 special tokens `<|begin_of_text|>`, `<|eot_id|>
 *Figure 10 (animated): Finding ModernBERT's added tokens in Pride and Prejudice (`[SEP]` put in by hand). At load, a first-byte table points `<` and `[` to two buckets; each keeps the prefix its tokens share and, for the byte after it, the possible token lengths. The text is read 16 bytes at a time and windows with neither byte are skipped. A `[` is then walked through the structure: prefix, next byte `S`, length 5, and `[SEP]` is confirmed in the hash store, id 50282.*
 
 **PRs:** [#2612](https://github.com/huggingface/tokenizers/pull/2612) (`BucketAddedVocab`) · [#2727](https://github.com/huggingface/tokenizers/pull/2727), [#2726](https://github.com/huggingface/tokenizers/pull/2726) (SSSE3 nibble scan) · [#2772](https://github.com/huggingface/tokenizers/pull/2772) (overlapping false start fix).
-
----
 
 ### 4. Caching in front of the BPE merge
 
@@ -285,8 +277,6 @@ On English text, 9 pre-tokens in 10 fold, and only 3% reach the merge loop. Chin
 *Figure 14: Share of the pre-tokens that get answered per cache level.*
 
 **PRs:** [#2241](https://github.com/huggingface/tokenizers/pull/2241) (`prove_fold`, `SparseFold`, `ByteLevelFold`) · [#2310](https://github.com/huggingface/tokenizers/pull/2310) (load-time fold decision) · [#2765](https://github.com/huggingface/tokenizers/pull/2765) (fold before word cache) · [#2775](https://github.com/huggingface/tokenizers/pull/2775), [#2822](https://github.com/huggingface/tokenizers/pull/2822) (neighbor-rank & byte-level `prove_fold` fixes).
-
----
 
 ### 5. Faster BPE merges: internal renumbering, a 512×512 hot grid, and hybrid engines
 
@@ -347,8 +337,6 @@ That is where the 24-byte gate comes from. In the microbenchmark of Figure 16, t
 
 **PRs:** [#2241](https://github.com/huggingface/tokenizers/pull/2241) (internal renumbering, 512×512 compacted grid, `SAFE_MASK`, greedy multipass + hot/cold queue) · [#2358](https://github.com/huggingface/tokenizers/pull/2358) (bit-packed emit path).
 
----
-
 ### 6. Zero memory allocations on the hot path (reusable scratch buffers)
 
 When a tokenizer encodes a line of text, it needs several temporary workspaces: a list of pre-token spans, the current symbol array for BPE, a priority queue for long words, normalized text slices, and a word cache.
@@ -367,8 +355,6 @@ Tokenizers v1 turns that inside out. Every temporary buffer lives inside one str
 
 **PRs:** [#2173](https://github.com/huggingface/tokenizers/pull/2173), [#2175](https://github.com/huggingface/tokenizers/pull/2175) (no-alloc model interface) · [#2261](https://github.com/huggingface/tokenizers/pull/2261), [#2284](https://github.com/huggingface/tokenizers/pull/2284) (scratch reuse) · [#2365](https://github.com/huggingface/tokenizers/pull/2365) (64-shard pool) · [#2268](https://github.com/huggingface/tokenizers/pull/2268), [#2656](https://github.com/huggingface/tokenizers/pull/2656), [#2776](https://github.com/huggingface/tokenizers/pull/2776) (fork-safe pooling).
 
----
-
 ### 7. Multi-threading model
 Tokenizers v1 has one process-wide thread pool. By default it uses all cores of the machine, and `set_max_threads` changes that. The thread that calls `encode` also does work, so the pool holds one thread fewer than the maximum. A process forked after the pool was created encodes on a single thread, because threads don't survive a fork.
 
@@ -384,8 +370,6 @@ What about a single long document? It is cut only at special tokens such as `<|e
 *Figure 21: What the encoder plans for four inputs, with the Llama 3 tokenizer and 8 threads allowed. The plan is printed by the encoder itself. Yellow ticks are special tokens.*
 
 The speed follows the plan. In a microbench with Llama 3 on a 28 MB mix of texts (AMD EPYC 7R13, 32 threads, not tokbench), a batch of documents went 11× faster than on one thread, a long string with special tokens in it 7×, and a long string without any 1×.
-
----
 
 ### Other under-the-hood optimizations
 
