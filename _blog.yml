@@ -6191,3 +6191,12 @@
     - javascript
     - on-device
 
+- local: tokenizers-v1-release
+  date: December 16, 2026
+  tags:
+    - announcement
+    - tokenizers
+    - tokenization
+    - rust
+    - performance
+    - open-source
