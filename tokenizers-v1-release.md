@@ -140,7 +140,7 @@ Here is how they stack up, from the input text to the token ids:
 <img class="block dark:hidden border-none" style="border:none;background:none" src="https://huggingface.co/buckets/tokenizers-community/blog-assets/resolve/v1-announcement/annex/overview-light.webp" alt="Diagram: how the optimizations of tokenizers v1 stack up, from the input text to the token ids" />
 <img class="hidden dark:block border-none" style="border:none;background:none" src="https://huggingface.co/buckets/tokenizers-community/blog-assets/resolve/v1-announcement/annex/overview-dark.webp" alt="Diagram: how the optimizations of tokenizers v1 stack up, from the input text to the token ids" />
 
-*Figure 4: How the optimizations stack up. Each box is explained in one of the sections below (a mental map, not the exact code path).*
+*Figure 4: How the optimizations stack up. Each box is explained in one of the sections below.*
 
 ---
 
