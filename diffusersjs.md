@@ -7,7 +7,7 @@ authors:
 
 # Introducing Diffusers.js: local image, video and music generation in your browser
 
-Today we're releasing **[Diffusers.js](https://www.npmjs.com/package/@huggingface/diffusers)**, a JavaScript library that runs state-of-the-art diffusion models locally, in your browser. You can generate, edit, and upscale images, make short videos and even compose songs, all on your own GPU powered by custom WebGPU kernels. There's no server and no API key, meaning none of your prompts or generations leave your device.
+Today we're releasing **[Diffusers.js](https://www.npmjs.com/package/@huggingface/diffusers)**, a JavaScript library that runs state-of-the-art diffusion models locally, in your browser at native speeds. You can generate, edit, and upscale images, make short videos and even compose songs, all on your own GPU powered by custom WebGPU kernels. There's no server and no API key, meaning none of your prompts or generations leave your device.
 
 <figure class="image text-center">
   <video class="mx-auto" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/diffusersjs/diffusersjs-launch-video-small.mp4" width="100%" autoplay muted loop playsinline controls aria-label="The Diffusers.js launch video"></video>
@@ -567,4 +567,4 @@ This is a first preview, so there are a few things to keep in mind:
 - **GPU memory.** Browsers don't report how much GPU memory there is, and the largest models need a high-end GPU. `checkAvailability` and CPU offload help.
 - **One output per call.** Each call takes one prompt and makes one image, video or song, and a pipeline runs one call at a time.
 
-More models and tasks are on the way. Try the [demo](https://huggingface.co/spaces/webgpu-kernels/diffusers.js), and build something amazing with [the library](https://www.npmjs.com/package/@huggingface/diffusers). Diffusers.js is open source, and we encourage you to post feature requests on [GitHub](https://github.com/huggingface/diffusers.js/issues). Also, if you're a company that makes models and would like yours to run in the browser, for example as a launch demo, we'd love to work with you, so please reach out!
+More models and tasks are on the way. Try the [demo](https://huggingface.co/spaces/webgpu-kernels/diffusers.js), and build something amazing with [the library](https://www.npmjs.com/package/@huggingface/diffusers). Diffusers.js is open source, and we encourage you to post any feedback or feature requests on [GitHub](https://github.com/huggingface/diffusers.js/issues). Also, if you're a company that makes models and would like yours to run in the browser, for example as a launch demo, we'd love to work with you, so please reach out!
