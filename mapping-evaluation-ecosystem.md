@@ -1,6 +1,6 @@
 ---
 title: "Mapping the AI Evaluation Ecosystem: Expertise, Access and Openness"
-thumbnail: /blog/assets/mapping-evaluator-ecosystem/thumbnail.png
+thumbnail: /blog/assets/mapping-evaluation-ecosystem/thumbnail.png
 authors:
 - user: evijit
   org: hfpolicy
