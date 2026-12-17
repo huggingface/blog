@@ -6200,3 +6200,12 @@
     - rust
     - performance
     - open-source
+
+- local: smolswarm
+  date: December 17, 2026
+  tags:
+    - agents
+    - post-training
+    - datasets
+    - evaluation
+    - open-source
