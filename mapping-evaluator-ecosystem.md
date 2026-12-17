@@ -4,6 +4,8 @@ thumbnail: /blog/assets/mapping-evaluator-ecosystem/thumbnail.png
 authors:
 - user: evijit
   org: hfpolicy
+- user: irenesolaiman
+  org: hfpolicy
 ---
 
 # Mapping the AI Evaluation Ecosystem: Expertise, Access and Openness
