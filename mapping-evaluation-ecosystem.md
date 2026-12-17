@@ -96,7 +96,7 @@ Public benchmarks, evaluation code, and results allow researchers to assess the 
 
 Of the 72 organizations examined, 20 (28%) published both benchmarks and evaluation tools, while 34 (47%) made some evaluation resources publicly available. For the remaining 18, we found neither public benchmarks nor evaluation code on GitHub or the Hugging Face Hub.
 
-<iframe src="https://evijit-blog-assets.static.hf.space/december-rolodex-blog/openness-v2.html?v=340512e0" width="100%" height="671" frameborder="0" title="Availability of benchmarks and evaluation tools"></iframe>
+<iframe src="https://evijit-blog-assets.static.hf.space/december-rolodex-blog/openness-v2.html?v=b8051e38" width="100%" height="671" frameborder="0" title="Availability of benchmarks and evaluation tools"></iframe>
 
 ***Figure 4.*** *Public availability of benchmarks and tools by institutional sector (A), embedded access (B) and primary area of work (C). Each panel covers the same 72 organizations. Bar segments show shares within each group and labels give counts. Source: the Rolodex.*
 
