@@ -22,7 +22,7 @@ In an agent swarm, multiple agents work towards a common goal in parallel, explo
 
 To investigate this question, we developed **SmolSwarm**, a simple, open recipe for training agents to collaborate via a message board. We fine-tuned Qwen3.5-9B on examples of its own successful collaborations, a simple form of self-distillation, and evaluated the resulting model in swarms of up to 16 agents on two math benchmarks.
 
-<iframe src="https://huggingfaceswarms-smol-swarm-figures.static.hf.space/hero-scaling-curves-static.html" title="AoPS Bench accuracy by swarm size and derived latency" width="100%" height="294" frameborder="0" sandbox="allow-scripts" referrerpolicy="same-origin" loading="lazy"></iframe>
+<iframe src="https://huggingfaceswarms-smol-swarm-figures.static.hf.space/hero-scaling-curves-static.html" title="AoPS Bench accuracy by swarm size and derived latency" width="100%" height="312" frameborder="0" sandbox="allow-scripts" referrerpolicy="same-origin" loading="lazy"></iframe>
 
 ### Our key findings
 
@@ -91,7 +91,7 @@ Our primary metric is **Team@k**, the average accuracy of the individual agents 
 
 Two strategies can consume the same number of tokens but take very different amounts of time to arrive at an answer. For example, four agents generating 10,000 tokens each in parallel could, in principle, finish four times faster than a single agent generating 40,000 tokens sequentially.
 
-<iframe src="https://huggingfaceswarms-smol-swarm-figures.static.hf.space/derived-latency.html" title="derived latency" width="100%" height="300" frameborder="0" sandbox="allow-scripts" referrerpolicy="same-origin" loading="lazy"></iframe>
+<iframe src="https://huggingfaceswarms-smol-swarm-figures.static.hf.space/derived-latency.html" title="derived latency" width="100%" height="310" frameborder="0" sandbox="allow-scripts" referrerpolicy="same-origin" loading="lazy"></iframe>
 
 
 
@@ -180,7 +180,7 @@ Over the course of these two iterations, the proportion of silent agents fell fr
 
 
 
-<iframe src="https://huggingfaceswarms-smol-swarm-figures.static.hf.space/prompt-steering-plots.html" title="Three-stage prompt steering on AoPS benchmark and board collaboration diagnostics" width="100%" height="728" frameborder="0" sandbox="allow-scripts" referrerpolicy="same-origin" loading="lazy"></iframe>
+<iframe src="https://huggingfaceswarms-smol-swarm-figures.static.hf.space/prompt-steering-plots.html" title="Three-stage prompt steering on AoPS benchmark and board collaboration diagnostics" width="100%" height="756" frameborder="0" sandbox="allow-scripts" referrerpolicy="same-origin" loading="lazy"></iframe>
 
 
 
@@ -196,7 +196,7 @@ With a prompt that reliably elicits collaboration, we now have all the ingredien
 
 
 
-<iframe src="https://huggingfaceswarms-smol-swarm-figures.static.hf.space/smolswarm-recipe.html" title="A recipe for training a swarm through self-distillation" width="100%" height="377" frameborder="0" sandbox="allow-scripts" referrerpolicy="same-origin" loading="lazy"></iframe>
+<iframe src="https://huggingfaceswarms-smol-swarm-figures.static.hf.space/smolswarm-recipe.html" title="A recipe for training a swarm through self-distillation" width="100%" height="397" frameborder="0" sandbox="allow-scripts" referrerpolicy="same-origin" loading="lazy"></iframe>
 
 
 
@@ -224,7 +224,7 @@ We filter these trajectories along three axes:
 
 Interestingly, requiring agents to share their answers alone eliminates roughly a third of the correct trajectories. Even with our improved prompts, many agents still prefer to solve problems in silence.
 
-<iframe src="https://huggingfaceswarms-smol-swarm-figures.static.hf.space/filter-demo.html" title="SFT trace filtering animation" width="100%" height="417" frameborder="0" sandbox="allow-scripts" referrerpolicy="same-origin" loading="lazy"></iframe>
+<iframe src="https://huggingfaceswarms-smol-swarm-figures.static.hf.space/filter-demo.html" title="SFT trace filtering animation" width="100%" height="433" frameborder="0" sandbox="allow-scripts" referrerpolicy="same-origin" loading="lazy"></iframe>
 
 
 
@@ -275,7 +275,7 @@ The benefits of self-distillation also extend beyond the training distribution. 
 
 
 
-<iframe src="https://huggingfaceswarms-smol-swarm-figures.static.hf.space/sft-vs-base-results.html" title="Qwen3.5-9B vs SmolSwarm-9B Team@4 results" width="100%" height="384" frameborder="0" sandbox="allow-scripts" referrerpolicy="same-origin" loading="lazy"></iframe>
+<iframe src="https://huggingfaceswarms-smol-swarm-figures.static.hf.space/sft-vs-base-results.html" title="Qwen3.5-9B vs SmolSwarm-9B Team@4 results" width="100%" height="402" frameborder="0" sandbox="allow-scripts" referrerpolicy="same-origin" loading="lazy"></iframe>
 
 ### Train small, swarm big
 
@@ -303,7 +303,7 @@ We observe a similar pattern on SmallMath, despite training exclusively on AoPS 
 
 
 
-<iframe src="https://huggingfaceswarms-smol-swarm-figures.static.hf.space/smallmath-difficulty-scaling.html" title="SmallMath accuracy by difficulty" width="100%" height="492" frameborder="0" sandbox="allow-scripts" referrerpolicy="same-origin" loading="lazy"></iframe>
+<iframe src="https://huggingfaceswarms-smol-swarm-figures.static.hf.space/smallmath-difficulty-scaling.html" title="SmallMath accuracy by difficulty" width="100%" height="516" frameborder="0" sandbox="allow-scripts" referrerpolicy="same-origin" loading="lazy"></iframe>
 
 
 
@@ -335,7 +335,7 @@ To find out, we trained a second model, **Solo-SFT**, using the same training re
 
 The resulting dataset contained 8,059 trajectories and 66 million supervised tokens, giving Solo-SFT roughly 25% more training tokens than SmolSwarm-9B.
 
-<iframe src="https://huggingfaceswarms-smol-swarm-figures.static.hf.space/solo-sft-ablation.html" title="Solo SFT ablation on AoPS Bench: accuracy across Solo, Serial solo, and Team@4 alongside Team@4 board communication diagnostics" width="100%" height="366" frameborder="0" sandbox="allow-scripts" referrerpolicy="same-origin" loading="lazy"></iframe>
+<iframe src="https://huggingfaceswarms-smol-swarm-figures.static.hf.space/solo-sft-ablation.html" title="Solo SFT ablation on AoPS Bench: accuracy across Solo, Serial solo, and Team@4 alongside Team@4 board communication diagnostics" width="100%" height="384" frameborder="0" sandbox="allow-scripts" referrerpolicy="same-origin" loading="lazy"></iframe>
 
 
 
@@ -371,13 +371,13 @@ We've started exploring this question using reinforcement learning (RL). Followi
 
 
 
-<iframe src="https://huggingfaceswarms-smol-swarm-figures.static.hf.space/rl-reward-curve.html" title="Multi-agent RL reward curve" width="100%" height="419" frameborder="0" sandbox="allow-scripts" referrerpolicy="same-origin" loading="lazy"></iframe>
+<iframe src="https://huggingfaceswarms-smol-swarm-figures.static.hf.space/rl-reward-curve.html" title="Multi-agent RL reward curve" width="100%" height="444" frameborder="0" sandbox="allow-scripts" referrerpolicy="same-origin" loading="lazy"></iframe>
 
 After an initial increase in average reward in the first 20 steps, the training curve is rather flat and progress has stalled. However, when we evaluate an early checkpoint on our downstream benchmarks, a more interesting picture emerges.
 
 
 
-<iframe src="https://huggingfaceswarms-smol-swarm-figures.static.hf.space/rl-vs-sft.html" title="Base vs SFT vs RL Team@4 comparison" width="100%" height="385" frameborder="0" sandbox="allow-scripts" referrerpolicy="same-origin" loading="lazy"></iframe>
+<iframe src="https://huggingfaceswarms-smol-swarm-figures.static.hf.space/rl-vs-sft.html" title="Base vs SFT vs RL Team@4 comparison" width="100%" height="404" frameborder="0" sandbox="allow-scripts" referrerpolicy="same-origin" loading="lazy"></iframe>
 
 
 
