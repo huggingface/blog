@@ -46,6 +46,13 @@ The best open-weight models still trail the best proprietary ones on the hardest
 <img class="hidden dark:block" src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/inference-providers-openrouter/intelligence-vs-cost-dark@2x.png" alt="Artificial Analysis Intelligence Index against cost per task, for the top proprietary and open-weight models"/>
 </div>
 
+Time per task tells a different story. Kimi K3.1 Pro takes about 37 minutes per task on the index, close to Claude Fable 5.2's 42, while GPT-6 Astra scores 57 in 15 minutes. Among open-weight models, only DeepSeek V4.1 Flash 1017, the fastest model here at 9 minutes, and Kimi K3.1 Pro are on the frontier: every other open-weight model is both slower and lower-scoring than one of them.
+
+<div>
+<img class="block dark:hidden" src="/blog/assets/openrouter/intelligence-vs-time@2x.png" alt="Artificial Analysis Intelligence Index against time per task, for the top proprietary and open-weight models, with the Pareto frontier for all models and for open-weight models"/>
+<img class="hidden dark:block" src="/blog/assets/openrouter/intelligence-vs-time-dark@2x.png" alt="Artificial Analysis Intelligence Index against time per task, for the top proprietary and open-weight models, with the Pareto frontier for all models and for open-weight models"/>
+</div>
+
 ## Routing powered by OpenRouter
 
 OpenRouter serves more than 800 trillion tokens a month to over 10 million users, across 600+ models from 80+ providers. Its routing is based on live measurements of every provider across that traffic.
