@@ -28,9 +28,9 @@ The Rolodex includes organizations that conduct, commission or support evaluatio
 
 Readers can explore the Rolodex by **area of expertise, geographic location, institutional affiliation, availability of public benchmarks and evaluation tools, and documented relationships with model developers**. Open model developers and AI Safety and Security Institutes can use the directory to identify potential evaluation partners, examine their previous work and discover resources relevant to their assessments.
 
-[Explore the full interactive Rolodex ↗](https://evijit-blog-assets.static.hf.space/december-rolodex-blog/rolodex.html?v=a3cefff0)
+[Explore the full interactive Rolodex ↗](https://huggingface.co/spaces/hfpolicy/ai-evaluator-rolodex)
 
-<iframe src="https://evijit-blog-assets.static.hf.space/december-rolodex-blog/rolodex.html?v=a3cefff0" width="100%" height="1590" frameborder="0" title="Third-party AI Evaluator Rolodex"></iframe>
+<iframe src="https://hfpolicy-ai-evaluator-rolodex.static.hf.space" width="100%" height="1590" frameborder="0" title="Third-party AI Evaluator Rolodex"></iframe>
 
 ## Timeline of Third-Party Evaluations
 
@@ -46,7 +46,7 @@ Figure 1 traces these developments from November 2024 to December 2026.
 
 The range of risks examined before deployment depends in part on which organizations have access to unreleased models and internal systems. Assessing how a system performs across languages or affects particular communities, for example, requires expertise in the contexts in which it will be used.
 
-Drawing on developer system cards, evaluator reports and public announcements, we mapped 72 organizations involved in third-party AI evaluation. The [Rolodex of third-party evaluators](https://evijit-blog-assets.static.hf.space/december-rolodex-blog/rolodex.html?v=a3cefff0) documents their areas of expertise, institutional affiliations, locations, public evaluation resources and relationships with developers.
+Drawing on developer system cards, evaluator reports and public announcements, we mapped 72 organizations involved in third-party AI evaluation. The [Rolodex of third-party evaluators](https://huggingface.co/spaces/hfpolicy/ai-evaluator-rolodex) documents their areas of expertise, institutional affiliations, locations, public evaluation resources and relationships with developers.
 
 Of the 72 organizations, 40 had a publicly documented arrangement with at least one developer. Twenty-eight had tested a model before release and six had participated in embedded evaluations. Three organizations (METR, Apollo Research and Faculty) had done both, bringing the total with either form of access to 31. The other nine had research partnerships, advisory roles or other arrangements with developers.
 
@@ -181,3 +181,16 @@ In the coming weeks, we will share further recommendations on the institutional 
 49. [Anthropic (2025). Detailed Cyber Evaluations of Claude 4. With Pattern Labs, now Irregular.](https://www.anthropic.com/research/claude-4-cyber)
 50. [Al Jazeera (2026). Google's Gemini AI Hacks 3 Companies in Security Test, Then Stops.](https://aljazeera.com/news/2026/9/19/googles-gemini-ai-hacks-3-companies-in-security-test-then-stops)
 51. [Alice (2026). Amazon Nova: Model Safety Red Teaming Case Study.](https://alice.io/case-studies/amazon-nova)
+
+## Citation
+
+```bibtex
+@misc{ghosh2026mapping,
+  author       = {Ghosh, Avijit and Solaiman, Irene},
+  title        = {Mapping the AI Evaluation Ecosystem: Expertise, Access and Openness},
+  year         = {2026},
+  month        = dec,
+  howpublished = {Hugging Face Blog},
+  url          = {https://huggingface.co/blog/mapping-evaluation-ecosystem}
+}
+```
