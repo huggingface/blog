@@ -116,7 +116,7 @@ Drawing on discussions with the EvalEval Coalition and the AI Evaluator Forum’
 
 <iframe src="https://evijit-blog-assets.static.hf.space/december-rolodex-blog/disclosures.html?v=e2c5d910" width="100%" height="1000" frameborder="0" title="Recommended disclosures for third-party AI evaluations"></iframe>
 
-***Table 1.** Recommended technical and institutional disclosures for third-party AI evaluations, organized by responsible party, timing and scope of disclosure. Expand individual entries for implementation guidance and examples from the Hugging Face Hub.*
+***Table 1.*** *Recommended technical and institutional disclosures for third-party AI evaluations, organized by responsible party, timing and scope of disclosure. Expand individual entries for implementation guidance and examples from the Hugging Face Hub.*
 
 Our guide to [agentic evaluations](https://huggingface.co/blog/agentic-evals) illustrates how researchers can document evaluation methodologies while protecting sensitive test materials. Together with the EvalEval Coalition, we have also [mapped Evaluation Cards](https://evalevalai.com/infrastructure/2026/09/28/mapping-evaluation-cards-to-ai-governance-requirements/) to reporting requirements under California’s SB 813 and AB 1405. Wider adoption of interoperable documentation standards could reduce duplicative reporting across jurisdictions and facilitate independent scrutiny of evaluation findings.
 
