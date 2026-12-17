@@ -94,13 +94,13 @@ Public benchmarks, evaluation code, and results allow researchers to assess the 
 
 ### Availability of benchmarks and evaluation tools
 
-Of the 72 organizations examined, 19 (26%) published both benchmarks and evaluation tools, while 34 (47%) made some evaluation resources publicly available. For the remaining 19, we found neither public benchmarks nor evaluation code on GitHub or the Hugging Face Hub.
+Of the 72 organizations examined, 20 (28%) published both benchmarks and evaluation tools, while 34 (47%) made some evaluation resources publicly available. For the remaining 18, we found neither public benchmarks nor evaluation code on GitHub or the Hugging Face Hub.
 
-<iframe src="https://evijit-blog-assets.static.hf.space/december-rolodex-blog/openness.html?v=7595ef8d" width="100%" height="671" frameborder="0" title="Availability of benchmarks and evaluation tools"></iframe>
+<iframe src="https://evijit-blog-assets.static.hf.space/december-rolodex-blog/openness-v2.html?v=340512e0" width="100%" height="671" frameborder="0" title="Availability of benchmarks and evaluation tools"></iframe>
 
 ***Figure 4.*** *Public availability of benchmarks and tools by institutional sector (A), embedded access (B) and primary area of work (C). Each panel covers the same 72 organizations. Bar segments show shares within each group and labels give counts. Source: the Rolodex.*
 
-**Organizations with greater access to frontier models do not necessarily make more evaluation resources publicly available.** While commercial firms accounted for the majority of organizations with pre-release or embedded access, only one of 28 published both benchmarks and evaluation tools, compared with all five academic groups. Organizations specializing in societal, consumer and regional issues also published both resources more frequently than those specializing in safeguards and monitoring, despite having considerably less access to unreleased models.
+**Organizations with greater access to frontier models do not necessarily make more evaluation resources publicly available.** While commercial firms accounted for the majority of organizations with pre-release or embedded access, only two of 28 published both benchmarks and evaluation tools, compared with all five academic groups. Organizations specializing in societal, consumer and regional issues also published both resources more frequently than those specializing in safeguards and monitoring, despite having considerably less access to unreleased models.
 
 Differences in disclosure practices may reflect institutional incentives, contractual obligations and the sensitivity of evaluation materials. Academic researchers may benefit from wider adoption of their methods, while commercial providers may rely on proprietary benchmarks for revenue. Publishing complete test sets can also compromise the validity of subsequent assessments. [Gray Swan](https://grayswan.ai/hazards), for example, publishes representative test items and [scoring methodologies](https://grayswan.ai/hazards/methodology) while restricting access to its complete test set.
 
