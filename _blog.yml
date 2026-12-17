@@ -6209,3 +6209,11 @@
     - datasets
     - evaluation
     - open-source
+
+- local: mapping-evaluation-ecosystem
+  date: December 17, 2026
+  tags:
+    - evaluation
+    - research
+    - policy
+    - community
