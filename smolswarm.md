@@ -60,7 +60,7 @@ The latter approach is particularly appealing because agents can benefit from ea
 
 To see what this looks like in practice, let's follow a team of four Qwen3.5-9B agents as they tackle a math problem. We run our swarms using [Legion](https://github.com/huggingface/legion), the same open-source framework we developed for PyBot. Each agent receives the same problem, its own sandboxed Python environment and access to a shared message board. **There is no hierarchy or predefined division of labour.** Agents decide for themselves how to approach the problem, what to share with their teammates and whether to revise their answers based on what they learn.
 
-<iframe src="https://huggingfaceswarms-smol-swarm-figures.static.hf.space/clean-replay.html" title="A team of four Qwen3.5-9B agents collaborating on competition math problems" width="100%" height="585" frameborder="0" sandbox="allow-scripts" referrerpolicy="same-origin" loading="lazy"></iframe>
+<iframe src="https://huggingfaceswarms-smol-swarm-figures.static.hf.space/clean-replay.html" title="A team of four Qwen3.5-9B agents collaborating on competition math problems" width="100%" height="610" frameborder="0" sandbox="allow-scripts" referrerpolicy="same-origin" loading="lazy"></iframe>
 
 
 
@@ -172,7 +172,7 @@ The evolution of our team prompts is shown below.
 
 
 
-<iframe src="https://huggingfaceswarms-smol-swarm-figures.static.hf.space/prompt-compare.html" title="Prompt progression: Minimal, Stage 1, and Stage 2 (final)" width="100%" height="1016" frameborder="0" sandbox="allow-scripts" referrerpolicy="same-origin" loading="lazy"></iframe>
+<iframe src="https://huggingfaceswarms-smol-swarm-figures.static.hf.space/prompt-compare.html" title="Prompt progression: Minimal, Stage 1, and Stage 2 (final)" width="100%" height="1055" frameborder="0" sandbox="allow-scripts" referrerpolicy="same-origin" loading="lazy"></iframe>
 
 
 
@@ -267,7 +267,7 @@ Let's return to the question we posed at the beginning of this article. How much
 
 
 
-On AoPS Bench, four SmolSwarm-9B agents achieve 76.0% accuracy using an average of 75,600 output tokens per problem, outperforming sixteen base-model agents (74.6%) that consume approximately 360,000 output tokens, a 4.8× reduction in output tokens (Figure 1).
+On AoPS Bench, four SmolSwarm-9B agents achieve 76.0% accuracy using an average of 75,600 output tokens per problem, outperforming sixteen base-model agents (74.6%) that consume approximately 360,000 output tokens, a 4.8× reduction in output tokens (see the opening figure).
 
 
 
@@ -291,7 +291,7 @@ But these aggregate scores hide an interesting pattern. To see where the gains a
 
 
 
-<iframe src="https://huggingfaceswarms-smol-swarm-figures.static.hf.space/aops-difficulty-scaling.html" title="AoPS Bench accuracy by difficulty" width="100%" height="309" frameborder="0" sandbox="allow-scripts" referrerpolicy="same-origin" loading="lazy"></iframe>
+<iframe src="https://huggingfaceswarms-smol-swarm-figures.static.hf.space/aops-difficulty-scaling.html" title="AoPS Bench accuracy by difficulty" width="100%" height="322" frameborder="0" sandbox="allow-scripts" referrerpolicy="same-origin" loading="lazy"></iframe>
 
 
 
