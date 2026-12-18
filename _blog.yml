@@ -6217,3 +6217,12 @@
     - research
     - policy
     - community
+
+- local: qwen4-harness-adapters
+  date: December 18, 2026
+  tags:
+    - rl
+    - trl
+    - agents
+    - lora
+    - evaluation
