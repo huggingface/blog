@@ -14,16 +14,16 @@ In the past few years, [Gradio](https://github.com/gradio-app/gradio/) (>6 milli
 
 ```py
 import gradio as gr
-def generate(seed, prompt):  
-    ...  
+def generate(seed, prompt):  
+    ...  
     return image
     
 # gr.Interface creates a web-based UI
 gr.Interface(
-    generate,   
-    inputs=[gr.Slider(), gr.Textbox()],  
+    generate,   
+    inputs=[gr.Slider(), gr.Textbox()],  
     outputs=[gr.Image()]
-).launch(share=True)  
+).launch(share=True)  
 # share=True generates a public link instantly
 ```
 

@@ -97,7 +97,8 @@ for param in model.vision_tower.parameters():
 Let's now fine-tune the model! We'll build a training PyTorch Dataset in which we'll prepend a \<DocVQA\> prefix to each question from the dataset.
 
 ```python
-import torch from torch.utils.data import Dataset 
+import torch
+from torch.utils.data import Dataset
 
 class DocVQADataset(Dataset): 
 
@@ -180,7 +181,7 @@ for epoch in range(epochs):
             loss = outputs.loss
             val_loss += loss.item()
 
-      print(val_loss / len(val_loader))
+    print(val_loss / len(val_loader))
 ```
 
 You can save the model and processor by calling `save_pretrained()` on both objects. The fully fine-tuned model is [here](https://huggingface.co/HuggingFaceM4/Florence-2-DocVQA)  and the demo is [here](https://huggingface.co/spaces/andito/Florence-2-DocVQA). 
