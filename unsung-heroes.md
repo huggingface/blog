@@ -89,6 +89,9 @@ It has two goals :
 This is achieved by making Spaces efficiently hold and release GPUs as needed (as opposed to a classical GPU Space with a GPU attached at all times). ZeroGPU uses Nvidia A100 GPUs under the hood (40GB of vRAM are available
 for each workload).
 
+> [!NOTE]
+> **Update:** ZeroGPU now runs on Nvidia RTX Pro 6000 Blackwell GPUs. See the [ZeroGPU documentation](https://huggingface.co/docs/hub/spaces-zerogpu) for current specs.
+
 ### Application
 
 I used ZeroGPU to host the amazing nomic embedding model in my **Embedding Model Space**. It's super convenient because

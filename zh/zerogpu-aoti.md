@@ -10,6 +10,9 @@ translators:
 - user: AdinaY
 ---
 
+> [!NOTE]
+> **更新：** 本文发布后，ZeroGPU 已于 2026 年 5 月从 Nvidia H200 迁移至 Nvidia RTX Pro 6000 Blackwell GPU。提前编译的使用方式不变，但文中与 H200 相关的细节（MIG 规格、每日配额）已不再适用，且 [FlashAttention-3](#flashattention-3) 无法在新 GPU 上运行。当前的硬件、GPU 规格和配额请参阅 [ZeroGPU 文档](https://huggingface.co/docs/hub/spaces-zerogpu)。
+
 ZeroGPU 让任何人都能在 Hugging Face Spaces 中使用强大的 **Nvidia H200** 硬件，而不需要因为空闲流量而长期占用 GPU。  
 它高效、灵活，非常适合演示，但并不总能充分利用 GPU 和 CUDA 栈所能提供的一切。  
 
@@ -330,6 +333,9 @@ exported_transformer = torch.export.export(
 你也可以在 [Wan 2.2 Space](https://huggingface.co/spaces/zerogpu-aoti/wan2-2-fp8da-aoti-faster/blob/main/optimization.py) 中看到该范式的完整实现。  
 
 ### FlashAttention-3
+
+> [!WARNING]
+> 本节仅适用于本文发布时 ZeroGPU 所使用的 H200 GPU。FA3 内核无法在当前的 RTX Pro 6000 Blackwell GPU 上运行，请改用 PyTorch 原生的 SDPA 或 FlashAttention-2。
 
 由于 ZeroGPU 的硬件和 CUDA 驱动与 Flash-Attention 3（FA3）完全兼容，我们可以在 ZeroGPU Spaces 中使用它来进一步提升速度。FA3 可以与提前编译（AoT）配合使用，因此非常适合我们的场景。  
 
