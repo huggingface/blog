@@ -128,7 +128,7 @@ llm = sgl.Engine(model_path="meta-llama/Llama-3.2-1B-Instruct", impl="transforme
 
 Note that specifying the impl parameter is optional. If the model is not natively supported by SGLang, it switches to transformers implementation on its own.
 
-Any model on the Hugging Face Hub that works with `transformers` using `trust_remote_code=True` and properly implements attention is compatible with SGLang. You can find the exact requirements in the official [documentation](https://docs.sglang.ai/supported_models/transformers_fallback.html#remote-code). If your custom model meets these criteria, all you need to do is set trust_remote_code=True when loading it.
+Any model on the Hugging Face Hub that works with `transformers` using `trust_remote_code=True` and properly implements attention is compatible with SGLang. You can find the exact requirements in the official [documentation](https://docs.sglang.io/docs/supported-models/transformers_fallback#remote-code). If your custom model meets these criteria, all you need to do is set trust_remote_code=True when loading it.
 
 ```python
 llm = sgl.Engine(model_path="new-custom-transformers-model", impl="transformers", trust_remote_code=True)
