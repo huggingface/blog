@@ -10,6 +10,9 @@ authors:
 
 # Make your ZeroGPU Spaces go brrr with ahead-of-time compilation
 
+> [!NOTE]
+> **Update:** ZeroGPU moved from Nvidia H200 to Nvidia RTX Pro 6000 Blackwell GPUs in May 2026, after this post was published. Ahead-of-time compilation still works the same way, but the H200 details below (MIG sizes, daily quota) no longer apply, and [FlashAttention-3](#flashattention-3) doesn't run on the new GPUs. See the [ZeroGPU documentation](https://huggingface.co/docs/hub/spaces-zerogpu) for current hardware, GPU sizes, and quotas.
+
 ZeroGPU lets anyone spin up powerful **Nvidia H200** hardware in Hugging Face Spaces without keeping a GPU locked for idle traffic.
 It’s efficient, flexible, and ideal for demos but it doesn’t always make full use of everything the GPU and CUDA stack can offer.
 Generating images or videos can take a significant amount of time. Being able to squeeze out more performance, taking advantage of the H200 hardware, does matter in this case.
@@ -327,6 +330,9 @@ One thing can be done in this case: compile one model per resolution while keepi
 Here is a minimal example of this approach: [zerogpu-aoti-multi.py](https://gist.github.com/cbensimon/8dc0ffcd7ee024d91333f6df01907916). You can also see a fully working implementation of this paradigm in the [Wan 2.2 Space](https://huggingface.co/spaces/zerogpu-aoti/wan2-2-fp8da-aoti-faster/blob/main/optimization.py).
 
 ### FlashAttention-3
+
+> [!WARNING]
+> This section only applies to the H200 GPUs that ZeroGPU used when this post was published. FA3 kernels don't run on the current RTX Pro 6000 Blackwell GPUs: use PyTorch's native SDPA or FlashAttention-2 instead.
 
 Since the ZeroGPU hardware and CUDA drivers are perfectly compatible with Flash-Attention 3 (FA3), we can use it in our ZeroGPU Spaces to speed things up even further. FA3 works with ahead-of-time compilation. So, this is ideal for our case.
 
