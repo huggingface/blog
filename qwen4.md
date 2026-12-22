@@ -544,9 +544,9 @@ When you're done, delete the resources with `endpoint.delete(force=True)` and `m
 
 ### Microsoft Foundry
 
-Both [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) and [Qwen4-35B-A3B-FP8](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8) are available in the Hugging Face collection on [Microsoft Foundry](https://ai.azure.com), so you can deploy them within your own Azure subscription on managed compute, powered by vLLM with an OpenAI-compatible API.
+Both [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) and [Qwen4-35B-A3B-FP8](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8) are available in the Hugging Face collection on [Microsoft Foundry](https://ai.azure.com/nextgen), so you can deploy them within your own Azure subscription on managed compute, powered by vLLM with an OpenAI-compatible API.
 
-You can deploy them from the Foundry portal (Discover > Models, filtering by Hugging Face), with the Azure SDK for Python, or with the [`hf azure`](https://github.com/huggingface/hf-azure) CLI extension, given an existing Microsoft Foundry resource. The recipe below serves Qwen4-35B-A3B on 1 x NVIDIA H200 141GB at the full 1M context, with MTP, tool calling and reasoning enabled; and in our benchmarks a single request generates \~315 tokens per second (\~95 ms to first token), and it sustains \~2,590 output tokens per second across 64 concurrent requests.
+You can deploy them on [Microsoft Foundry](https://ai.azure.com/nextgen) (Discover > Models, filtering by Hugging Face), with the Azure SDK for Python, or with the [`hf azure`](https://github.com/huggingface/hf-azure) CLI extension, given an existing Microsoft Foundry resource. The recipe below serves Qwen4-35B-A3B on 1 x NVIDIA H200 141GB at the full 1M context, with MTP, tool calling and reasoning enabled; and in our benchmarks a single request generates \~315 tokens per second (\~95 ms to first token), and it sustains \~2,590 output tokens per second across 64 concurrent requests.
 
 <details open>
 <summary>Azure SDK for Python</summary>
@@ -561,12 +561,12 @@ import os
 from azure.identity import DefaultAzureCredential
 from azure.mgmt.cognitiveservices import CognitiveServicesManagementClient
 
-client = CognitiveServicesManagementClient(
+foundry = CognitiveServicesManagementClient(
     credential=DefaultAzureCredential(),
     subscription_id=os.getenv("AZURE_SUBSCRIPTION_ID"),
 )
 
-client.managed_compute_deployments.begin_create_or_update(
+foundry.managed_compute_deployments.begin_create_or_update(
     resource_group_name=os.getenv("AZURE_RESOURCE_GROUP"),
     account_name=os.getenv("FOUNDRY_ACCOUNT_NAME"),  # your Microsoft Foundry resource name
     deployment_name="qwen--qwen4-35b-a3b",
@@ -580,6 +580,12 @@ client.managed_compute_deployments.begin_create_or_update(
         },
     },
 ).result()
+
+# the API key of your Microsoft Foundry resource, to send requests
+os.environ["FOUNDRY_API_KEY"] = foundry.accounts.list_keys(
+    resource_group_name=os.getenv("AZURE_RESOURCE_GROUP"),
+    account_name=os.getenv("FOUNDRY_ACCOUNT_NAME"),
+).key1
 ```
 
 </details>
@@ -593,11 +599,14 @@ hf extensions install huggingface/hf-azure
 
 export AZURE_SUBSCRIPTION_ID=... FOUNDRY_ACCOUNT_NAME=...  # your Microsoft Foundry resource name
 hf azure deploy Qwen/Qwen4-35B-A3B --template 1m-nvidia-h200 --name qwen--qwen4-35b-a3b
+
+# the API key of your Microsoft Foundry resource, to send requests
+export FOUNDRY_API_KEY=$(hf azure accounts keys -o json | jq -r .key1)
 ```
 
 </details>
 
-Once deployed, send requests with the OpenAI Python SDK, using the deployment name as the model, and the API key of your Microsoft Foundry resource (from the Foundry portal, or `hf azure accounts keys`):
+Once deployed, send requests with the OpenAI Python SDK, using the deployment name as the model:
 
 ```python
 import os
@@ -612,12 +621,36 @@ client = OpenAI(
 response = client.chat.completions.create(
     model="qwen--qwen4-35b-a3b",
     messages=[{"role": "user", "content": "Explain sparse attention like I am 5"}],
-    extra_body={"chat_template_kwargs": {"reasoning_effort": "low"}},
+    reasoning_effort="low",
 )
 print(response.choices[0].message.content)
 ```
 
-When you're done, delete the deployment with `hf azure deployments delete qwen--qwen4-35b-a3b`, or from the Foundry portal, to stop paying for the instance. For more details, check the [Hugging Face on Microsoft Azure documentation](https://huggingface.co/docs/microsoft-azure).
+When you're done, delete the deployment to stop paying for the instance:
+
+<details open>
+<summary>Azure SDK for Python</summary>
+
+```python
+foundry.managed_compute_deployments.begin_delete(
+    resource_group_name=os.getenv("AZURE_RESOURCE_GROUP"),
+    account_name=os.getenv("FOUNDRY_ACCOUNT_NAME"),
+    deployment_name="qwen--qwen4-35b-a3b",
+).result()
+```
+
+</details>
+
+<details>
+<summary><code>hf azure</code> CLI extension</summary>
+
+```shell
+hf azure deployments delete qwen--qwen4-35b-a3b
+```
+
+</details>
+
+For more details, check the [Hugging Face on Microsoft Azure documentation](https://huggingface.co/docs/microsoft-azure).
 
 ### Inference Endpoints
 
