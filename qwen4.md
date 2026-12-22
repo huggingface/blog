@@ -580,6 +580,90 @@ print(response.choices[0].message.content)
 
 When you're done, delete the endpoint with `hf endpoints delete qwen4-35b-a3b`.
 
+### Microsoft Foundry
+
+Both Qwen4-35B-A3B and Qwen4-35B-A3B-FP8 are available in the Hugging Face collection on [Microsoft Foundry](https://ai.azure.com), so you can deploy them within your own Azure subscription on managed compute, powered by vLLM with an OpenAI-compatible API:
+
+| Hugging Face Hub | Microsoft Foundry |
+|---|---|
+| [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B) | `qwen--qwen4-35b-a3b` |
+| [`Qwen/Qwen4-35B-A3B-FP8`](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8) | `qwen--qwen4-35b-a3b-fp8` |
+
+You can deploy them from the Foundry portal (Discover > Models, filtering by Hugging Face), or with the Azure SDK for Python, given an existing Microsoft Foundry resource. Each model comes with ready-to-use deployment templates for NVIDIA A100 and H200 instances, at up to 1M context.
+
+The recipe below serves Qwen4-35B-A3B with the template for 1 x NVIDIA H200 141GB at the full 1M context, with MTP, tool calling and reasoning enabled. In our benchmarks of this same recipe on 1 x NVIDIA H200 141GB with vLLM, a single request generates \~315 tokens per second (\~95 ms to first token), and it sustains \~2,590 output tokens per second across 64 concurrent requests.
+
+```shell
+pip install azure-identity azure-mgmt-cognitiveservices==15.0.0b6 openai
+```
+
+```python
+import os
+
+from azure.identity import DefaultAzureCredential
+from azure.mgmt.cognitiveservices import CognitiveServicesManagementClient
+
+client = CognitiveServicesManagementClient(
+    credential=DefaultAzureCredential(),
+    subscription_id=os.getenv("SUBSCRIPTION_ID"),
+)
+
+deployment = client.managed_compute_deployments.begin_create_or_update(
+    resource_group_name=os.getenv("RESOURCE_GROUP"),
+    account_name=os.getenv("ACCOUNT_NAME"),  # your Microsoft Foundry resource name
+    deployment_name="qwen--qwen4-35b-a3b",
+    resource={
+        "sku": {"name": "GlobalManagedCompute", "capacity": 1},
+        "properties": {
+            "model": "azureml://registries/azure-huggingface/models/qwen--qwen4-35b-a3b/versions/1",
+            "deploymentTemplate": "azureml://registries/azure-huggingface/deploymenttemplates/qwen--qwen4-35b-a3b--1m-nvidia-h200/labels/latest",
+            "acceleratorType": "H200_141GB",
+            "versionUpgradeOption": "OnceNewDefaultVersionAvailable",
+        },
+    },
+).result()
+```
+
+Once deployed, send requests with the OpenAI Python SDK, using the deployment name as the model. Note that the deployment can't reach the internet by default, so images need to be sent base64-encoded rather than as URLs:
+
+```python
+import base64
+from urllib.request import urlopen
+
+from openai import OpenAI
+
+image_url = "https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/transformers/rabbit.png"
+image = base64.b64encode(urlopen(image_url).read()).decode("utf-8")
+
+api_key = client.accounts.list_keys(
+    resource_group_name=os.getenv("RESOURCE_GROUP"),
+    account_name=os.getenv("ACCOUNT_NAME"),
+).key1
+
+openai_client = OpenAI(
+    base_url=f"https://{os.getenv('ACCOUNT_NAME')}.services.ai.azure.com/openai/v1",
+    api_key=api_key,
+)
+
+response = openai_client.chat.completions.create(
+    model="qwen--qwen4-35b-a3b",
+    messages=[
+        {
+            "role": "user",
+            "content": [
+                {"type": "text", "text": "What do you see in this image?"},
+                {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{image}"}},
+            ],
+        }
+    ],
+    max_completion_tokens=1024,
+    extra_body={"chat_template_kwargs": {"reasoning_effort": "low"}},
+)
+print(response.choices[0].message.content)
+```
+
+When you're done, delete the deployment with `client.managed_compute_deployments.begin_delete(resource_group_name=..., account_name=..., deployment_name="qwen--qwen4-35b-a3b").result()` to stop paying for the instance. For more details, check the [Hugging Face on Microsoft Azure documentation](https://huggingface.co/docs/microsoft-azure).
+
 ### Dell Enterprise Hub
 
 Qwen4-35B-A3B is available on the [Dell Enterprise Hub](https://dell.huggingface.co/authenticated/models/Qwen/Qwen4-35B-A3B), with optimized recipes for Dell AI Servers. Note that unlike the options above, this is an on-premises deployment rather than a managed cloud offering, so you need to own or have access to a Dell AI Server. To deploy it, install the `dell-ai` CLI:
