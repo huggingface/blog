@@ -546,7 +546,7 @@ When you're done, delete the resources with `endpoint.delete(force=True)` and `m
 
 Both [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) and [Qwen4-35B-A3B-FP8](https://huggingface.co/Qwen/Qwen4-35B-A3B-FP8) are available in the Hugging Face collection on [Microsoft Foundry](https://ai.azure.com), so you can deploy them within your own Azure subscription on managed compute, powered by vLLM with an OpenAI-compatible API.
 
-You can deploy them from the Foundry portal (Discover > Models, filtering by Hugging Face), with the Azure SDK for Python, or with the `hf azure` CLI extension, given an existing Microsoft Foundry resource. The recipe below serves Qwen4-35B-A3B on 1 x NVIDIA H200 141GB at the full 1M context, with MTP, tool calling and reasoning enabled; and in our benchmarks a single request generates \~315 tokens per second (\~95 ms to first token), and it sustains \~2,590 output tokens per second across 64 concurrent requests.
+You can deploy them from the Foundry portal (Discover > Models, filtering by Hugging Face), with the Azure SDK for Python, or with the [`hf azure`](https://github.com/huggingface/hf-azure) CLI extension, given an existing Microsoft Foundry resource. The recipe below serves Qwen4-35B-A3B on 1 x NVIDIA H200 141GB at the full 1M context, with MTP, tool calling and reasoning enabled; and in our benchmarks a single request generates \~315 tokens per second (\~95 ms to first token), and it sustains \~2,590 output tokens per second across 64 concurrent requests.
 
 <details open>
 <summary>Azure SDK for Python</summary>
