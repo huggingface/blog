@@ -303,15 +303,9 @@ done
 
 ### MLX
 
-We upstreamed MLX support to the mlx-lm project, including multimodal image and text inputs, and shared quants through the mlx-community organization.
+Inkling 2 Mini support in MLX-LM is under review in the [upstream integration PR](https://github.com/ml-explore/mlx-lm/pull/2086). The [v0.32.2 release](https://github.com/ml-explore/mlx-lm/releases/tag/v0.32.2) cannot load the model, including its MLX Community quantizations.
 
-MLX inference works with the original checkpoint too. In this case, the native nvfp4 \+ mxfp8 quantization scheme is used without reconversion: you get the original quality the authors intended.
-
-Here’s an example CLI invocation:
-
-```sh
-mlx_lm generate --model thinkingmachines/Inkling-2-Mini --image image.jpg --prompt "Describe this image.<|end_message|><|message_user|><|content_image|><|unused_200054|>" -m 1000
-```
+For a packaged way to run Inkling 2 Mini on Apple silicon, see the [Ollama model page](https://ollama.com/library/inkling-2-mini).
 
 ### Demos and Vibe Tests
 
