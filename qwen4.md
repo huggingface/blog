@@ -328,7 +328,7 @@ curl http://localhost:8000/v1/chat/completions \
 
 ## **Reinforcement Learning of Qwen 4 for cyber defense with TRL**
 
-Use the [Qwen4 harness-adapter recipe](https://huggingface.co/spaces/trl-lib/trl-recipes-qwen4#/harness-adapters/Qwen4-35B-A3B) to train a model that triages security alerts and cites the evidence behind each decision.
+Use the [Qwen4 harness-adapter recipe](https://huggingface.co/spaces/trl-lib/trl-recipes#/harness-adapters/Qwen4-35B-A3B) to train a model that triages security alerts and cites the evidence behind each decision.
 
 ### The pipeline
 
