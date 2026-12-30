@@ -9,8 +9,6 @@ authors:
 
 # Agentic Resource Discovery 1.0 and Open Knowledge Format : Connecting Agents to Data, Open and Private
 
-**TL;DR:** Today we're announcing **Agentic Resource Discovery (ARD) 1.0** alongside NeuralWeb **Banyan**—an open dataset and live discovery service covering over **125,000 public variables** from publishers like the SEC, the World Bank, Eurostat, and the US Census. Banyan describes data sources in the **Open Knowledge Format (OKF)** rather than copying the underlying tables, so any agent can connect over MCP or ARD, find the exact variable it needs, and fetch live numbers straight from the publisher.
-
 **TL;DR: Agentic Resource Discovery (ARD) 1.0** and the Open Knowledge Format (OKF) give agents a standard way to find and use data. **Banyan**, a discovery service built on both, covers over **125,000 public variables** from publishers like the SEC, the World Bank, Eurostat, and the US Census. It describes data sources in OKF rather than copying the underlying tables, so any agent can connect over MCP or ARD, find the exact variable it needs, and fetch live numbers straight from the publisher. Hugging Face hosts a copy of the catalog and a search Space over it, and the same protocol federates across private and public catalogs.
 
 ## ARD reaches 1.0: From tools and skills to data
