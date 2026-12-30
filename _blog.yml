@@ -6226,3 +6226,12 @@
     - agents
     - lora
     - evaluation
+
+- local: agentic-resource-discovery
+  date: December 30, 2026
+  tags:
+    - announcement
+    - agents
+    - mcp
+    - datasets
+    - open-source
