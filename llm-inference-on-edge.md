@@ -55,7 +55,7 @@ When downloading GGUF models, you'll encounter various quantization formats. Und
 - Suffixes like _XS, _S, or _M refer to specific mixes of quantization (smaller = more compression), for example :  
   • Q3_K_S uses Q3_K for all tensors  
   •	Q3_K_M uses Q4_K for the attention.wv, attention.wo, and feed_forward.w2 tensors, and Q3_K for the rest.  
-  •	Q3_K_L uses Q5_K for the attention.wv, attention.wo, and feed_forward.w2 tensors, and Q5_K for the rest.  
+  •	Q3_K_L uses Q3_K as its base and keeps some tensors at higher precision. The exact mix depends on the model.  
 
 #### I-Quants (IQ2_XXS, IQ3_S, ...)
 - It still uses the block-based quantization, but with some new features inspired by QuIP
@@ -83,7 +83,7 @@ To find additional GGUF models on Hugging Face:
 
 ![Hugging Face search filters](https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/llm-inferencen-on-edge/find_gguf_models.png)
 
-When selecting a model, consider both the parameter count and the quantization level. For example, a 7B model with Q2_K quantization might run better than a 2B model with Q8_0 quantization. So if you can fit a small model comfortably on your device try to use a bigger quantized model instead, it might have a better performance.
+When selecting a model, consider both the parameter count and the quantization level. For example, a 7B model with Q2_K quantization might run better than a 2B model with Q8_0 quantization. So if you can fit a small model comfortably on your device try to use a bigger quantized model instead, it might have a better performance. Before you choose a file, try it on your device with a few prompts from your app and check the answers.
 
 ## 1. Setting Up Your Environment
 
@@ -382,9 +382,9 @@ const HF_TO_GGUF = {
 
 The `HF_TO_GGUF` object maps user-friendly model names to their corresponding Hugging Face repository paths. For example:
 
-- When a user selects 'Llama-3.2-1B-Instruct', it maps to [`medmekk/Llama-3.2-1B-Instruct.GGUF`](https://huggingface.co/medmekk/Llama-3.2-1B-Instruct-GGUF) which is one of the repositories containing the GGUF files for the Llama 3.2 1B Instruct model.
+- When a user selects 'Llama-3.2-1B-Instruct', it maps to [`medmekk/Llama-3.2-1B-Instruct.GGUF`](https://huggingface.co/medmekk/Llama-3.2-1B-Instruct.GGUF) which is one of the repositories containing the GGUF files for the Llama 3.2 1B Instruct model.
 
-The `modelFormats` array contains the list of model options that will be displayed to users in the selection screen, we chose [Llama 3.2 1B Instruct](https://huggingface.co/meta-llama/Llama-3.2-1B), [DeepSeek R1 Distill Qwen 1.5B](https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B), [Qwen 2 0.5B Instruct](https://huggingface.co/Qwen/Qwen2-0.5B-Instruct) and [SmolLM2 1.7B Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-1.7B-Instruct) as they are the most popular small models.
+The `modelFormats` array contains the list of model options that will be displayed to users in the selection screen, we chose [Llama 3.2 1B Instruct](https://huggingface.co/meta-llama/Llama-3.2-1B-Instruct), [DeepSeek R1 Distill Qwen 1.5B](https://huggingface.co/deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B), [Qwen 2 0.5B Instruct](https://huggingface.co/Qwen/Qwen2-0.5B-Instruct) and [SmolLM2 1.7B Instruct](https://huggingface.co/HuggingFaceTB/SmolLM2-1.7B-Instruct) as they are the most popular small models.
 
 Next, let's create a way to fetch and display available GGUF model files from the hub for our selected model format.
 
@@ -524,7 +524,7 @@ Now we need to test the `handleDownloadModel` function, let's add a button to th
 </Text>
 <TouchableOpacity
   onPress={() => {
-    handleDownloadModel("Llama-3.2-1B-Instruct-Q2_K.gguf");
+    handleDownloadModel("Llama-3.2-1B-Instruct-Q4_K_M.gguf");
   }}
 >
   <Text>Download Model</Text>
@@ -535,7 +535,7 @@ Now we need to test the `handleDownloadModel` function, let's add a button to th
 </details>
 <br>
 
-In the UI we show a list of the supported model formats and a button to download the model, when the user chooses the model format and clicks on the button the progress bar should be displayed and the download should start. In the test we hardcoded the model to download `Llama-3.2-1B-Instruct-Q2_K.gguf`, so we need to select `Llama-3.2-1B-Instruct` as a model format for the function to work, we should have something like:
+In the UI we show a list of the supported model formats and a button to download the model, when the user chooses the model format and clicks on the button the progress bar should be displayed and the download should start. In the test we hardcoded the model to download `Llama-3.2-1B-Instruct-Q4_K_M.gguf`, so we need to select `Llama-3.2-1B-Instruct` as a model format for the function to work, we should have something like:
 
 <div align="center">
   <img src="https://huggingface.co/datasets/huggingface/documentation-images/resolve/main/blog/llm-inferencen-on-edge/download_image.png" alt="Download Model" width="300" />
