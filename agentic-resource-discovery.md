@@ -9,7 +9,9 @@ authors:
 
 # Agentic Resource Discovery 1.0 and Banyan: Connecting Agents to the World's Open Data
 
-**TL;DR: Agentic Resource Discovery (ARD) 1.0** and the Open Knowledge Format (OKF) give agents a standard way to find and use data. **Banyan**, a discovery service built on both, covers over **125,000 public variables** from publishers like the SEC, the World Bank, Eurostat, and the US Census. It describes data sources in OKF rather than copying the underlying tables, so any agent can connect over MCP or ARD, find the exact variable it needs, and fetch live numbers straight from the publisher. Hugging Face hosts a copy of the catalog and a search Space over it, and the same protocol federates across private and public catalogs.
+**TL;DR: Agentic Resource Discovery (ARD) 1.0** and the Open Knowledge Format (OKF) give agents a standard way to find and use data. **Banyan**, a discovery service built on both, covers over **125,000 public variables** from publishers like the SEC, the World Bank, Eurostat, and the US Census. It describes data sources in OKF rather than copying the underlying tables, so agents can find the exact variable they need and fetch live numbers straight from the publisher. The same protocol works across public and private catalogs.
+
+**Try it now:** Point your MCP client at `https://huggingface-banyan-search.hf.space/mcp` to search the Hugging Face-hosted catalog. No API key required.
 
 ## ARD reaches 1.0: From tools and skills to data
 
@@ -27,13 +29,7 @@ To put ARD 1.0 and OKF to work together, we're making **Banyan**, which was firs
 
 ## See Banyan in action
 
-The easiest way to give an agent access to Banyan is to point any MCP client at `https://huggingface-banyan-search.hf.space/mcp` (Streamable HTTP, no API key required):
-
-```bash
-https://huggingface-banyan-search.hf.space/mcp
-```
-
-Now ask a question—without giving the agent any SEC or World Bank connectors, custom prompts, or pre-configured API docs:
+With Banyan connected, ask your agent a question—without giving it any SEC or World Bank connectors, custom prompts, or pre-configured API docs:
 
 > Did Apple spend more on R&D in 2023 than the whole of Spain?
 
