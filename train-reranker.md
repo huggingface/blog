@@ -803,8 +803,8 @@ These pages have training examples with explanations as well as links to trainin
 * [Semantic Textual Similarity](https://sbert.net/examples/cross_encoder/training/sts/README.html)
 * [Natural Language Inference](https://sbert.net/examples/cross_encoder/training/nli/README.html)
 * [Quora Duplicate Questions](https://sbert.net/examples/cross_encoder/training/quora_duplicate_questions/README.html)
-* [MS MARCO](https://sbert.net/examples/training/cross_encoder/ms_marco/README.html)
-* [Rerankers](https://sbert.net/examples/training/cross_encoder/rerankers/README.html)
+* [MS MARCO](https://sbert.net/examples/cross_encoder/training/ms_marco/README.html)
+* [Rerankers](https://sbert.net/examples/cross_encoder/training/rerankers/README.html)
 * [Model Distillation](https://sbert.net/examples/cross_encoder/training/distillation/README.html)
 
 ### Documentation
