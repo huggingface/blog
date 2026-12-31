@@ -55,7 +55,7 @@ We still want to support loading kernels from organizations or users that are no
 from kernels import get_kernel
 
 kernel_module = get_kernel(  
-   “Atlas-Inference/gdn”, version=1, trust_remote_code=True  
+    "Atlas-Inference/gdn", version=1, trust_remote_code=True  
 )  
 ```
 
@@ -135,7 +135,7 @@ print(has_kernel("kernels-community/activation", version=1))
 It returns a `bool`. If you’re looking for more explanations around why a given kernel isn’t supported then use [`get_kernel_variants()`](https://huggingface.co/docs/kernels/main/en/api/kernels#kernels.get_kernel_variants):
 
 ```py 
- from kernels import get_kernel_variants, VariantAccepted
+from kernels import get_kernel_variants, VariantAccepted
 
 for decision in get_kernel_variants("kernels-community/activation", version=1):  
     name = decision.variant.variant_str  

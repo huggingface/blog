@@ -70,12 +70,12 @@ def step():
 3. 用 `torch.profiler.profile` [上下文管理器](https://huggingface.co/datasets/ariG23498/profiling-pytorch/blob/main/01_matmul_add.py#L53-L62) 包裹代码。
 
 ```py
-  with torch.profiler.profile(
+with torch.profiler.profile(
     activities=[
         torch.profiler.ProfilerActivity.CPU,  # the cpu activities
         torch.profiler.ProfilerActivity.CUDA, # the gpu activities
     ],
-  ) as prof:
+) as prof:
     # it is recommended to run events multiple times to warm up the GPUs
     for _ in range(5):
       step()

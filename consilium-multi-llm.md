@@ -27,16 +27,16 @@ The custom Gradio component became the heart of the submission; the poker-style 
 ```python
 # The visual component integration
 roundtable = consilium_roundtable(
-    label="AI Expert Roundtable",
+    label="AI Expert Roundtable",
     label_icon="https://huggingface.co/front/assets/huggingface_logo-noborder.svg",
-    value=json.dumps({
-        "participants": [],
-        "messages": [],
-        "currentSpeaker": None,
-        "thinking": [],
-        "showBubbles": [],
-        "avatarImages": avatar_images
-    })
+    value=json.dumps({
+        "participants": [],
+        "messages": [],
+        "currentSpeaker": None,
+        "thinking": [],
+        "showBubbles": [],
+        "avatarImages": avatar_images
+    })
 )
 ```
 
@@ -96,49 +96,49 @@ For models supporting function calling, I integrated a dedicated research agent 
 
 ```python
 def handle_function_calls(self, completion, original_prompt: str, calling_model: str) -> str:
-    """UNIFIED function call handler with enhanced research capabilities"""
-    
-    message = completion.choices[0].message
-    
-    # If no function calls, return regular response
-    if not hasattr(message, 'tool_calls') or not message.tool_calls:
-        return message.content
-    
-    # Process each function call
-    for tool_call in message.tool_calls:
-        function_name = tool_call.function.name
-        arguments = json.loads(tool_call.function.arguments)
-        
-        # Execute research and show progress
-        result = self._execute_research_function(function_name, arguments, calling_model_name)
+    """UNIFIED function call handler with enhanced research capabilities"""
+    
+    message = completion.choices[0].message
+    
+    # If no function calls, return regular response
+    if not hasattr(message, 'tool_calls') or not message.tool_calls:
+        return message.content
+    
+    # Process each function call
+    for tool_call in message.tool_calls:
+        function_name = tool_call.function.name
+        arguments = json.loads(tool_call.function.arguments)
+        
+        # Execute research and show progress
+        result = self._execute_research_function(function_name, arguments, calling_model_name)
 ```
 
 The research agent accesses five sources: Web Search, Wikipedia, arXiv, GitHub, and SEC EDGAR. I built these tools on an extensible base class architecture for future expansion while focusing on freely embeddable resources.
 
 ```python
 class BaseTool(ABC):
-    """Base class for all research tools"""
-    
-    def __init__(self, name: str, description: str):
-        self.name = name
-        self.description = description
+    """Base class for all research tools"""
+    
+    def __init__(self, name: str, description: str):
+        self.name = name
+        self.description = description
         self.last_request_time = 0
-        self.rate_limit_delay = 1.0
-    
-    @abstractmethod
-    def search(self, query: str, **kwargs) -> str:
-        """Main search method - implemented by subclasses"""
-        pass
-    
-    def score_research_quality(self, research_result: str, source: str = "web") -> Dict[str, float]:
-        """Score research based on recency, authority, specificity, relevance"""
-        quality_score = {
-            "recency": self._check_recency(research_result),
-            "authority": self._check_authority(research_result, source),
-            "specificity": self._check_specificity(research_result),
-            "relevance": self._check_relevance(research_result)
-        }
-        return quality_score
+        self.rate_limit_delay = 1.0
+    
+    @abstractmethod
+    def search(self, query: str, **kwargs) -> str:
+        """Main search method - implemented by subclasses"""
+        pass
+    
+    def score_research_quality(self, research_result: str, source: str = "web") -> Dict[str, float]:
+        """Score research based on recency, authority, specificity, relevance"""
+        quality_score = {
+            "recency": self._check_recency(research_result),
+            "authority": self._check_authority(research_result, source),
+            "specificity": self._check_specificity(research_result),
+            "relevance": self._check_relevance(research_result)
+        }
+        return quality_score
 ```
 
 Since research operations can be time-intensive, the speech bubbles display progress indicators and time estimates to maintain user engagement during longer research tasks.

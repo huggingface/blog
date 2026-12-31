@@ -119,6 +119,7 @@ node = GradioNode(
     run_locally=True,
     inputs={"image": gr.Image(label="Input")},
     outputs={"final_image": gr.Image(label="Output")},
+)
 ```
 
 **FnNode** — runs a custom Python function:
