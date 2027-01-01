@@ -1,3 +1,13 @@
+- local: bh-language-ai-research-map
+  title: "BH-Language-AI Research Map: 15 Open Studies on Bosnian LLMs, Agents, and Evaluation"
+  thumbnail: /blog/assets/bh-language-ai-research-map/thumbnail.png
+  author: admiragic
+  date: Jan 1, 2027
+  tags:
+    - research
+    - community
+    - agents
+    - llms
 # "thumbnail" are defined in each post metadata
 # make sure to optimize your "thumbnail" img with tinypng.com
 - local: how-to-train
